@@ -71,7 +71,7 @@ Work outside the scored criteria counts the same way. A feature that makes the a
 
 ## Constraints of this entry
 
-- The mobile client is built for Android and runs in Expo Go, the app that loads a React Native project on a phone without a native build. The same code also runs in a desktop browser, which the demo uses for the second and third user. Other platforms are not promised.
-- The server only stores and forwards data, and the application depends on it as little as possible. Everything about a task reaches the server already encrypted. The server sees only what it needs to deliver a task: the account names, their public keys, the groups with their members, who wrote each message of a task and which accounts it gave the task to, and the time and size of each message.
+- The mobile client is built for Android and runs in Expo Go, the app that loads a React Native project on a phone without a native build. The same code also runs in a desktop browser, which the demo uses for the second, third and fourth user. Other platforms are not promised.
+- The server only stores and forwards data, and the application depends on it as little as possible. Everything about a task reaches the server already encrypted. The server sees only what it needs to deliver a task: the account names, their public keys, the groups with their members, who wrote each event of a task and which accounts it gave the task to, and the time and size of each event.
 - The server runs on my laptop, and the presentation and the demo are run from it. The phone reaches the server through the Wi-Fi hotspot of the laptop.
 - The presentation is prepared within the 12 hours of the event.
