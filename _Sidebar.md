@@ -6,3 +6,4 @@
 - [Data model](Data-model)
 - [API](API)
 - [Roadmap](Roadmap)
+- [Running locally](Running-locally)

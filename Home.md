@@ -13,5 +13,6 @@ The brief asks for an application that lets a company hand out tasks to people a
 | [Data model](Data-model) | What does the server store, what does a device store, and what is in an event? |
 | [API](API) | Which routes does the server offer, and how does a client synchronize? |
 | [Roadmap](Roadmap) | In which order is it built, and what is built so far? |
+| [Running locally](Running-locally) | How is it installed, started and checked on a device? |
 
 The design pages describe the application as specified. [Roadmap](Roadmap) marks which slices are implemented, and a page is corrected in the same step as the code it describes. [CONTRIBUTING.md](https://github.com/andreistoicescu74015/code-quest-2026/blob/main/CONTRIBUTING.md) in the repository says how commits are written, for the code and for this wiki.
