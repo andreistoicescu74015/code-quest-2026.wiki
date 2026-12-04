@@ -231,6 +231,7 @@ How it was tested:
 | Both halves are needed | With the right secret of one half and a guess for the other, the shared secret comes out different |
 | Changes are detected | One changed byte in any part of a wrap, in the ML-KEM ciphertext, in the X25519 key, in the sealed key or in its tag, makes the unwrap fail |
 | The whole application | Every test of the protocol and of the server, and the browser checks of the slices, pass with the hybrid in place |
+| The phone | In Expo Go on Android, where the cryptography runs as JavaScript, the self-test passes with the published vector of the suite, and a task assigned from another account opens. Wrapping a key takes 74 ms and unwrapping one 133 ms |
 
 The cost is size. A public key grows from 32 bytes to 1216 and a wrapped key from 80 to 1168. The secret key that a device keeps is still 32 bytes.
 ## Limits
