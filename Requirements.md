@@ -71,6 +71,6 @@ Work outside the scored criteria counts the same way. A feature that makes the a
 ## Constraints of this entry
 
 - The mobile client is built for Android and runs in Expo Go, the app that loads a React Native project on a phone without a native build. Other platforms are not promised.
-- The server only stores and forwards data. It does not need to read what it holds, and the application depends on it as little as possible.
+- The server only stores and forwards data, and the application depends on it as little as possible. Everything about a task reaches the server already encrypted. The server sees only what it needs to deliver a task: the account names, their public keys, which accounts can read the task, and the time and size of each message.
 - The server runs on my laptop, and the presentation and the demo are run from it.
 - The presentation is prepared within the 12 hours of the event.
