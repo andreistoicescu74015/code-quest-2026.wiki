@@ -70,6 +70,17 @@ The first screen of the client opens the self-test. Run it on every device befor
 | Keeping keys | A value written to the storage of the device can be read back. On the phone, a second run after closing and reopening Expo Go shows that the value survived |
 | Network | The server answers `/health`, and a WebSocket to it stays open for 5 minutes |
 
+## Run an attack
+
+`apps/server/scripts/attack.ts` plays someone who controls the server and its database. It needs the passphrase in `CQ_DB_PASSPHRASE` and can run while the server is running. From `apps/server`:
+
+```
+node scripts/attack.ts swap-key ioana
+node scripts/attack.ts restore-key ioana
+```
+
+`swap-key` replaces the encryption key of the account with a key of the attacker, who hopes to receive the next task meant for that account. A client that looks the account up afterwards says that the server sent an account whose keys fail verification, and leaves it out. `restore-key` puts the real key back. [Roadmap](Roadmap#attacks-shown) lists the attacks and the slice that adds each one.
+
 ## Tests
 
 ```
