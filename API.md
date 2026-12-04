@@ -42,15 +42,13 @@ Registration:
 ```json
 POST /v1/auth/register
 {
-  "username": "ioana",
-  "displayName": "Ioana Mureșan",
-  "kind": "person",
-  "keys": { "signPub": "...", "boxPub": "...", "createdAt": 1796390000000, "sig": "..." },
+  "bundle": { "username": "ioana", "displayName": "Ioana Mureșan", "kind": "person",
+              "signPub": "...", "boxPub": "...", "createdAt": 1796390000000, "sig": "..." },
   "authKey": "..."
 }
 ```
 
-The server checks that the signature of the key bundle is valid for the names and keys in the request, computes the account id from `signPub`, stores a salted scrypt hash of `authKey`, and answers with the account and a session token.
+`bundle` is the signed key bundle of the account. The server checks that its signature is valid for the names and keys it holds, computes the account id from `signPub`, stores a salted scrypt hash of `authKey`, and answers with the account and a session token.
 
 Login takes two requests:
 
@@ -74,7 +72,7 @@ POST /v1/auth/login
 
 User names are not secret. Registration says when a name is taken, and every account can search the directory, because the server is the address book of the company.
 
-The token is 32 random bytes. The server stores only its hash, with an expiry time, and deletes it at logout.
+The token is 32 random bytes. The server stores only its hash, valid for 12 hours, and deletes it at logout.
 
 ## Accounts and groups
 
@@ -85,7 +83,7 @@ An account is returned as its key bundle:
   "signPub": "...", "boxPub": "...", "createdAt": 1796390000000, "sig": "..." }
 ```
 
-The client checks the signature and that `id` is the fingerprint of `signPub` before it uses a bundle.
+The client checks the signature and that `id` is the fingerprint of `signPub` before it uses a bundle. A search answers with `{"accounts": [...]}`, at most 50 of them, and an empty search lists the directory.
 
 A group is created and changed by sending its whole roster, signed by the leader:
 
