@@ -174,7 +174,7 @@ The server enforces:
 |-------|-------|
 | `register`, `challenge` and `login` | 10 requests a minute for one address |
 | Other routes | 300 requests a minute for one account |
-| Request body | 64 KB |
+| Request body | 64 KB. For the two routes that take an event, 192 KB: an event that gives its task to 50 accounts carries 50 wrapped keys of about 1.6 KB each |
 | Events in one task | 64 |
 
 The client enforces the limits on what the server cannot read: a title of at most 200 characters and a description of at most 10,000.

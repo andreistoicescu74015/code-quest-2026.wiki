@@ -30,7 +30,7 @@ Byte values are stored as blobs. Times are integers, in milliseconds since 1 Jan
 | display_name | text | The name shown in the interface |
 | kind | text | `person` or `agent` |
 | sign_pub | bytes (32) | Ed25519 public key. It verifies the account's signatures |
-| box_pub | bytes (32) | X25519 public key. Task keys are wrapped for it |
+| box_pub | bytes (1216) | Public key of the hybrid KEM: 1184 bytes of ML-KEM-768, then 32 of X25519. Task keys are wrapped for it |
 | keys_created_at | integer | The time written in the signed key bundle |
 | keys_sig | bytes (64) | Signature of the key bundle, which covers the user name, the display name, the kind and both public keys |
 | auth_salt, auth_hash | bytes | A salted scrypt hash of the authentication key that the client derives from the password. The password itself never reaches the server |
@@ -78,7 +78,7 @@ The server holds no private key of an account, in any form. No route changes an 
 | task_event.ciphertext | bytes | The encrypted body of the event. The server cannot read it |
 | task_event.sig | bytes (64) | The author's signature |
 | task_grant.task_id, account_id | text, primary key together | One row per account that was given the task |
-| task_grant.wrap | bytes (80) | The key of the task, wrapped with HPKE for this account's `box_pub` |
+| task_grant.wrap | bytes (1168) | The key of the task, wrapped with HPKE for this account's `box_pub`: 1120 bytes that only the account can turn into the shared secret, then the sealed key of 48 bytes |
 | task_grant.change_id | integer | The event that brought the grant. Its author is the account that gave the task |
 
 ### audit_entry

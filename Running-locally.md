@@ -66,7 +66,7 @@ The first screen of the client opens the self-test. Run it on every device befor
 
 | Section | What it checks |
 |---------|----------------|
-| Cryptography | The primitives give the answers published in RFC 7748, RFC 8032, RFC 5869 and RFC 9180 and the same answer as OpenSSL for AES-256-GCM. Random bytes come from the secure generator: the check runs with `Math.random` replaced by a function that fails, so a hidden fallback cannot pass |
+| Cryptography | The primitives give the answers published in RFC 7748, RFC 8032, RFC 5869 and RFC 9180 and the same answer as OpenSSL for AES-256-GCM. The suite that wraps task keys, a hybrid of X25519 and ML-KEM-768, opens the test vector published for it in draft-ietf-hpke-pq-05, Appendix A.5. Random bytes come from the secure generator: the check runs with `Math.random` replaced by a function that fails, so a hidden fallback cannot pass |
 | Keeping keys | A value written to the storage of the device can be read back. On the phone, a second run after closing and reopening Expo Go shows that the value survived |
 | Network | The server answers `/health`, and a WebSocket to it stays open for 5 minutes. The WebSocket check needs an account that is logged in, because the server closes a channel that does not present a session within 5 seconds |
 
@@ -79,7 +79,7 @@ Notifications are checked from the inbox of an account, the screen named `Noută
 | Command | What the attacker does | What a client shows afterwards | Undo |
 |---------|------------------------|--------------------------------|------|
 | `node scripts/attack.ts swap-key ioana` | Replaces the encryption key of an account with a key of their own, hoping to receive the next task meant for that account | The server sent an account whose keys fail verification, and it was left out | `restore-key ioana` |
-| `node scripts/attack.ts read-tasks` | Prints everything the database holds about tasks | Nothing changes. The output is who wrote each event, who it gave the task to, and a body that is ciphertext | |
+| `node scripts/attack.ts read-tasks` | Prints everything the database holds about tasks | Nothing changes. The output is who wrote each event, who it gave the task to, and a body that is ciphertext, then the wrapped keys of the tasks: 1168 bytes each, which neither X25519 nor ML-KEM-768 alone opens | |
 | `node scripts/attack.ts flip-byte` | Changes one byte of the newest stored event | The task is marked as damaged: the signature of the event no longer verifies | `restore-byte` |
 | `node scripts/attack.ts forge-event` | Adds an event to the newest task in the name of its creator | The task is marked as damaged from that event, and the state before it is shown | `remove-forged` |
 | `node scripts/attack.ts edit-audit` | Changes the outcome of the newest refused login in the audit log to `ok`, as someone with the database but without the key of the log would | Nothing changes on a client. `node scripts/audit.ts verify` names the entry | `restore-audit` |

@@ -8,7 +8,7 @@ This page says in which order the application is built, when a piece of work cou
 |----------|-------|----------|
 | P0 | The path every other piece needs: accounts with their keys, encrypted tasks, hand-over to an account with its rules | C1, C2, C4, C11, and the parts of C6 and C7 that do not involve groups |
 | P1 | The other scored criteria, in the order of points earned for the work: completion notices, the chain on the card, the logs, groups, then the secured transport and the hardening | C9, C8, C10, the group parts of C6 and C7, C3, C5 |
-| P2 | The bonuses and the extras | A1, A2, B1, B2, B3 |
+| P2 | The bonuses and the extras | A1, A2, A3, B1, B2, B3 |
 
 C12, the presentation and the version history, is worked on throughout: every slice ends with a commit and with its wiki pages updated, and the end of the day is kept for the slides.
 
@@ -47,6 +47,7 @@ The rules that decide the order:
 | 10 | Group hierarchy and subtasks | P2 | B1, B2 | 60 min | Members of a group have ranks. The leader of a group splits a task into smaller tasks for members, and the task completes when all of them are completed | Planned |
 | 11 | AI agent | P2 | A2 | 60 min | An account of kind `agent`, run from the command line, receives a task, produces its result and completes it. The other participants are informed as for a person. The model behind the agent is a hosted one first, then one that runs on the laptop itself, which keeps the text of the task inside the chain | Planned |
 | 12 | Extras | P2 | B3, F18, F19, F25 | | Fingerprints are confirmed by scanning a QR code. The last synchronized tasks are shown without the server. The user switches the interface between Romanian and English. The application is tried in Expo Go on iOS | Planned |
+| 13 | Post-quantum key wrap | P2 | A3 | 45 min | The key of a task is wrapped with a hybrid of X25519 and ML-KEM-768. The suite opens its published test vector in the self-test, on the phone as well. The hybrid agrees with a second implementation. Every earlier check still passes | Done in the tests and in the browser. It was built ahead of slices 7 and 8, by a decision of the day: the hand-over to a group is built on the size of a wrapped key, so changing that size afterwards would have meant doing it twice. The published vector of the suite passes. The KEM agrees with one put together from the primitives of OpenSSL 3.5. The 50 tests of the protocol and the 32 of the server pass, and so do the browser checks of slices 3, 4 and 5 with the new keys. The database of the server that played them holds public keys of 1216 bytes and wrapped keys of 1168. The self-test on the phone, with its times, waits to be run |
 
 ## The demo
 
@@ -61,7 +62,7 @@ Every slice is checked against the same cast, which is also the cast of the pres
 
 The sequence: X creates a task on the phone and assigns it to Y. Y delegates it to Z and to T. The chain on the phone grows without a refresh. Z delegates once more, and the next attempt is refused with its reason. T completes the task, and the phone shows the notice. Then come the attacks.
 
-A script empties the database, and a button on the self-test screen makes a device forget its accounts, so that the cast can be registered again from nothing.
+The database is emptied by deleting the data folder of the server while the server is stopped, and a button on the self-test screen makes a device forget its accounts, so that the cast can be registered again from nothing.
 
 ### Attacks shown
 
@@ -79,6 +80,7 @@ The application is built for the case where things go wrong, the server included
 | The server answers a search for a known user name with another account | The device warns that the name now points to a different account | 8 |
 | The traffic is captured | TLS on the wire, and under it a request body that is ciphertext, as the browser's network panel shows | 8 |
 | The database file, or the whole disk, is copied | The copy does not open without the passphrase | 9 |
+| The wrapped task keys are copied today, to be opened when a quantum computer exists | Each wrapped key needs both X25519 and ML-KEM-768 to be broken. The attack script prints the wrapped keys, and a test shows that the secret of one half alone does not give the key | 13 |
 
 ## Decisions taken early
 
@@ -107,6 +109,7 @@ The design rests on a few facts about Expo Go and about the network that documen
 | The phone resolves the public host name of the server to the hotspot address | 0 | A lookup of the name from the phone, as soon as the name exists | Plain HTTP inside the hotspot network |
 | A notification raised by the application appears on screen | 4 | One test notification | The banner inside the application and the inbox carry the notice alone |
 | Android accepts the certificate of the server | 8 | Opening `/health` over HTTPS from the phone | Plain HTTP inside the hotspot network, with the end-to-end encryption and the signatures unchanged |
+| The hybrid key wrap runs in Expo Go, and fast enough to use | 13 | The self-test: the published vector of the suite, and the times of making a key pair, wrapping and unwrapping | The X25519 suite of HPKE that the application used before, restored by reverting one commit |
 
 The self-test was run on the phone of the demo (Android, API level 36) on 4 December 2026, and none of its checks failed. The cryptography runs there as JavaScript, and these are the times it measured, next to the same code in a browser on the laptop:
 
@@ -119,6 +122,8 @@ The self-test was run on the phone of the demo (Android, API level 36) on 4 Dece
 | Unwrapping it | 38 ms | 1 ms |
 
 At these times, verifying a task with all its 6 possible valid events takes about 0.2 seconds on the phone.
+
+The two rows about wrapping were measured with the X25519 suite, before the key wrap became a hybrid of X25519 and ML-KEM-768 in slice 13. On the laptop, in Node, the hybrid takes 1.8 ms to wrap and 2.2 ms to unwrap, against 1.4 ms and 1.3 ms before. The phone is measured again with the self-test of that slice.
 
 The public host name of the server was looked up on the same day, from the phone on the hotspot and from the laptop: `/health`, opened through the name, answered on both. The phone therefore resolves the name to the hotspot address, which the certificate of slice 8 depends on.
 

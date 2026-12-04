@@ -56,6 +56,7 @@ A bonus has no fixed number of points. It counts in the final evaluation on top 
 
 - A1: encryption of the database at rest. Everything the server has stored stays encrypted on disk, so that a copy of the database taken while the application is not running cannot be read. This entry covers the database on the server, not the storage on the phone. It is separate from the end-to-end encryption in C11.
 - A2: an AI agent that carries out a task, meaning an agent that receives a task and actually executes it.
+- A3: post-quantum protection, counted when it is implemented, works and is tested.
 
 Work outside the scored criteria counts the same way. A feature that makes the application better, even though no criterion asks for it, is taken into account in the final evaluation as a bonus.
 

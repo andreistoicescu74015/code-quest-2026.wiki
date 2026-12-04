@@ -33,7 +33,7 @@ The chain drawn on a task card is built from the same signed events that hand ou
 | Purpose | Algorithm | Parameters | Strength |
 |---------|-----------|------------|----------|
 | Encrypting an event | AES-256-GCM (NIST SP 800-38D) | 256-bit key, random 96-bit nonce, 128-bit tag | 256 bits |
-| Wrapping a task key for a participant | HPKE in base mode (RFC 9180) with DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and AES-256-GCM | Suite 0x0020, 0x0001, 0x0002 | 128 bits, set by X25519 (NIST SP 800-186, Table 1) |
+| Wrapping a task key for a participant | HPKE in base mode (RFC 9180) with the hybrid KEM MLKEM768-X25519, HKDF-SHA256 and ChaCha20-Poly1305 | Suite 0x647a, 0x0001, 0x0003, one of the suites of draft-ietf-hpke-pq-05 (its Appendix A.5) | Against today's computers 128 bits, set by X25519 (NIST SP 800-186, Table 1). Against a quantum computer, the strength of ML-KEM-768, which FIPS 203 places in security category 3 |
 | Signing | Ed25519 (RFC 8032, FIPS 186-5) | 256-bit keys | 128 bits (FIPS 186-5) |
 | Hashing | SHA-256 (FIPS 180-4) | 256-bit output | 128 bits against collisions (NIST SP 800-57 Part 1, Table 3) |
 | Identifying an account or a group | The first 16 bytes of a SHA-256 hash | 128-bit identifier | 128 bits against a second input with the same identifier |
@@ -49,11 +49,13 @@ The brief asks for at least 128 bits of security. The primitives that set the le
 
 RFC 7748, which defines X25519, is more exact about the same curve: it puts the cost of the best known attack "slightly under the standard 128-bit level" and accepts this "because the standard security levels are primarily driven by much simpler, symmetric primitives where the security level naturally falls on a power of two". The classification by NIST above is the one this page relies on. A design that must stay above 128 bits under every reading can use the 448-bit curves, which the same libraries and HPKE support, at a cost in speed on a phone.
 
+The key of a task is wrapped with two mechanisms at once, X25519 and ML-KEM-768, and stays secret as long as one of them holds. [Against a quantum computer](#against-a-quantum-computer) says why, what it covers and how it was tested.
+
 Every key that protects task content is random. No password is part of the encryption: the password only opens a session with the server.
 
-Strength and approval are two different things. FIPS 186-5 approves Ed25519 for signatures. NIST SP 800-56A Rev. 3 does not list Curve25519 among its curves for key agreement, although RFC 7748 defines it for that purpose and TLS 1.3 uses it. HPKE defines the same construction over P-256 for a deployment that must use only NIST-approved curves.
+Strength and approval are two different things. FIPS 186-5 approves Ed25519 for signatures. NIST SP 800-56A Rev. 3 does not list Curve25519 among its curves for key agreement, although RFC 7748 defines it for that purpose and TLS 1.3 uses it. ML-KEM, the other half of the key wrap, is a NIST standard (FIPS 203). For a deployment that must use only NIST-approved curves, the same HPKE draft defines the hybrid over P-256, MLKEM768-P256.
 
-The same implementation of these algorithms runs on the phone, in the browser, on the server and in the tests: the `@noble` libraries, written in JavaScript and audited independently. HPKE comes from the `hpke` library, with the `@panva/hpke-noble` package that makes it run on those same primitives.
+The same implementation of these algorithms runs on the phone, in the browser, on the server and in the tests: the `@noble` libraries, written in JavaScript. Three of them, for the curves, the hashes and the ciphers, were audited independently. The fourth, `@noble/post-quantum`, which brings ML-KEM-768, was not: its documentation says "The library has not been independently audited yet". That is one reason why ML-KEM is used only together with X25519, and why the tests of the project compare it with a second implementation. HPKE comes from the `hpke` library, with the `@panva/hpke-noble` package that makes it run on those same primitives.
 
 ### Random numbers
 
@@ -64,7 +66,7 @@ Every key and every nonce comes from the secure random generator of the platform
 | Key | Kind | Lives | Used for |
 |-----|------|-------|----------|
 | Signing key of an account | Ed25519 pair | Private half only on the device where the account was registered; public half on the server | Signing events, the key bundle, group rosters and the login challenge |
-| Encryption key of an account | X25519 pair | Same | Receiving the keys of tasks |
+| Encryption key of an account | Pair of the hybrid KEM MLKEM768-X25519: a secret seed of 32 bytes, and a public key of 1216 bytes (1184 of ML-KEM-768, then 32 of X25519) | Same | Receiving the keys of tasks |
 | Task key | 32 random bytes, one per task | Wrapped once for each participant, on the server | Encrypting the events of the task |
 | Session token | 32 random bytes | On the device; the server stores its hash | Authenticating requests |
 | Database key and audit key | 32 bytes each | In the memory of the server. Both are derived from a passphrase given when the server starts, which is not written to disk | Encrypting the database file; chaining the entries of the audit log |
@@ -139,7 +141,7 @@ info                = ["cq1.wrap", taskId, recipient id]
 wrap                = enc, followed by wrappedKey
 ```
 
-HPKE makes a fresh X25519 key pair for every wrap, combines it with the recipient's public key into a shared secret, derives an AES-256-GCM key from that secret and from `info`, and encrypts the task key with it. `enc` is the public half of the fresh pair. Its private half is discarded, so only the recipient's private key can compute the shared secret again. Binding `info` to the task and to the recipient means a wrap cannot be reused for another task or presented to another account.
+For every wrap HPKE does two things with the recipient's public key. It encapsulates a random secret for the ML-KEM-768 half, which gives a ciphertext of 1088 bytes, and it makes a fresh X25519 key pair and combines it with the X25519 half. The two secrets are hashed together, with SHA3-256, into one shared secret. From that secret and from `info` HPKE derives a ChaCha20-Poly1305 key and encrypts the task key with it. `enc` is the ML-KEM ciphertext followed by the public half of the fresh X25519 pair, 1120 bytes, and the whole wrap has 1168. The private half of the fresh pair is discarded, so only the recipient's private key can compute the shared secret again, and it needs both of its halves to do so. Binding `info` to the task and to the recipient means a wrap cannot be reused for another task or presented to another account.
 
 HPKE in base mode does not say who the sender was. The hand-over event does: its author signs it, its envelope lists the recipients, and its encrypted body names the target. For a group, the body also carries the signed roster that the author used, so every participant can check, now and later, that the recipients were the members of the group at that moment.
 
@@ -201,6 +203,35 @@ The server writes an audit entry for every authentication attempt and every requ
 
 Each device keeps a log of what its user did and of every check that failed: a signature that did not verify, an event that broke a rule, a user name whose account id changed, a task whose history conflicts with the one already seen. It is a record for the user of the device and has no protection against that user. Neither log holds task content. The server has none, and the device log records ids and actions only.
 
+## Against a quantum computer
+
+A large quantum computer would break X25519 and Ed25519, the two algorithms on Curve25519 that this design started from. No such computer exists today. The danger that exists today is called "harvest now, decrypt later": someone copies the encrypted data now and decrypts it when the computer exists. NIST IR 8547, the draft plan for the transition to post-quantum cryptography, names it as the reason to act before such a computer is built.
+
+This application is exposed to exactly that. A task is a long-lived record, the server keeps every wrapped task key for as long as the task exists, and the design assumes that the server can be compromised. Whoever copies its database holds, for each task, a wrap that X25519 alone would no longer protect.
+
+So the key of a task is wrapped with a hybrid: X25519 together with ML-KEM-768, the key-encapsulation mechanism that NIST standardized in FIPS 203 and that is built on lattices, a kind of problem for which no fast quantum method is known. The shared secret of a wrap is a hash over the secrets of both, so an attacker has to break both. The hybrid is there for two reasons. ML-KEM is young next to X25519, and its JavaScript implementation is not audited yet, so a flaw found in either would leave the wrap as strong as X25519 is today. And a quantum computer that breaks X25519 would leave it as strong as ML-KEM-768. TLS 1.3 makes the same choice with its group X25519MLKEM768.
+
+| What | Against an attacker with a quantum computer |
+|------|---------------------------------------------|
+| The content of tasks stored today, copied from the server or from the network | Protected. The events are encrypted with AES-256-GCM under a random 256-bit key, and that key is wrapped with the hybrid |
+| The database of the server at rest | Protected as far as its passphrase is strong. It is encrypted with a symmetric cipher under a 256-bit key derived from that passphrase |
+| The key agreement of the transport | Protected when the client offers the hybrid group. The TLS library of the server, OpenSSL 3.5, puts X25519MLKEM768 first by default, and a Node client and the server were seen to agree on it. Which group the browser and the phone offer is checked when the server moves to HTTPS |
+| Signatures: who wrote an event, who an account is, who is in a group | Not protected. They are Ed25519. An account id is the fingerprint of an Ed25519 key, so replacing the signatures means replacing the identities |
+| Ids of 128 bits | Weakened. Finding a second input for a given 128-bit id would take about 2^64 steps of a quantum search |
+
+The signatures were left as they are on purpose, and the same NIST document gives the reason: "Unlike with encryption, where there is a threat of 'harvest now, decrypt later,' an authentication system remains secure as long as the cryptographic algorithms and keys used to perform the authentication are secure when the authentication is performed." A signature made today cannot be attacked in advance. The post-quantum signature that NIST standardized, ML-DSA (FIPS 204), has signatures of about 3.3 KB where Ed25519 has 64 bytes, on every event, and it would be verified in JavaScript on a phone. The way forward is a second signature next to the first in the key bundle and in each event, which the versioned labels of the signed data (`cq1.`) leave room for.
+
+How it was tested:
+
+| Check | What it shows |
+|-------|---------------|
+| The published test vector of the suite, draft-ietf-hpke-pq-05, Appendix A.5 | The key pair derived from the published keying material and the text opened from the published ciphertext are the published ones. The check is part of the self-test, so it runs on every device, the phone included, through the same functions that wrap a task key |
+| A second implementation | The same KEM put together from the primitives of OpenSSL 3.5 (ML-KEM-768, X25519, SHAKE256, SHA3-256), written in C by other people, gives the same public key for the same secret key, opens what the application encapsulated, and the reverse |
+| Both halves are needed | With the right secret of one half and a guess for the other, the shared secret comes out different |
+| Changes are detected | One changed byte in any part of a wrap, in the ML-KEM ciphertext, in the X25519 key, in the sealed key or in its tag, makes the unwrap fail |
+| The whole application | Every test of the protocol and of the server, and the browser checks of the slices, pass with the hybrid in place |
+
+The cost is size. A public key grows from 32 bytes to 1216 and a wrapped key from 80 to 1168. The secret key that a device keeps is still 32 bytes.
 ## Limits
 
 - The server learns who works with whom and when, the shape of every chain, and when a task was completed. Through the real-time channel, which is a standing connection, it also sees when an account has the application open.
@@ -212,8 +243,9 @@ Each device keeps a log of what its user did and of every check that failed: a s
 - The private keys exist on one device. An account cannot be used from a second device, and a lost or reset device loses the account, until moving the keys with a recovery code is built.
 - There is no forward secrecy. Someone who obtains an account's private key and the stored ciphertext can read every task of that account. This is accepted because a task is a long-lived record that a new participant has to read from its beginning.
 - The operator of the server holds the key of the audit log and could rebuild the whole chain. Only the count and the last hash, kept somewhere else, would show it.
-- The AES code is written in JavaScript and uses lookup tables, so its timing depends on the key. Exploiting that needs code running on the same device. The AES-GCM built into the platform, which Expo exposes, would remove it.
+- The AES code that encrypts events is written in JavaScript and uses lookup tables, so its timing depends on the key. Exploiting that needs code running on the same device. The AES-GCM built into the platform, which Expo exposes, would remove it. The key wrap is not affected: ChaCha20-Poly1305 uses no tables. The libraries make no promise of constant time for any of their code, ML-KEM included, because a JavaScript engine does not allow one.
 - The browser keeps private keys in ordinary profile storage, which any script on the page can read. The browser client exists to show several users on one laptop. The phone is the reference client.
 - In the demo the phone loads the code of the application from a development server on the laptop. End-to-end encryption is only as trustworthy as that code. A released application would be a signed build.
 - An AI agent that sends a task to a hosted model gives the text of the task to that service. The chain shows the agent, not the service behind it. An agent that uses a model on the company's own machine keeps the task inside the chain.
-- X25519 and Ed25519 do not resist a large quantum computer, and the draft NIST transition plan (IR 8547) disallows them after 2035. Wrapping the task key with a hybrid of X25519 and ML-KEM-768, which the HPKE library also offers, would protect stored ciphertext against one.
+- Signatures stay on Ed25519, which a large quantum computer would break, and the draft NIST transition plan (IR 8547) disallows it after 2035. Someone with such a computer could then sign in the name of an account: write events, key bundles and group rosters that verify. They could still not read the tasks stored before. [Against a quantum computer](#against-a-quantum-computer) gives the reasoning and the way forward.
+- The hybrid KEM is specified in Internet-Drafts that are not final (draft-ietf-hpke-pq-05 for its use in HPKE). Its two halves are final: X25519 in RFC 7748 and ML-KEM-768 in FIPS 203. A later version of the draft could change the encoding, and wraps made today would then need the version of the library that made them.
