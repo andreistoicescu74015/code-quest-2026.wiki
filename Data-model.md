@@ -20,7 +20,7 @@ erDiagram
     ACCOUNT ||--o{ AUDIT_ENTRY : "acts in"
 ```
 
-Byte values are stored as blobs. Times are integers, in milliseconds since 1 January 1970 UTC.
+Byte values are stored as blobs. Times are integers, in milliseconds since 1 January 1970 UTC. One more table, `meta`, holds a single setting: the version of the database format, which the server checks when it starts.
 
 ### account
 
@@ -75,6 +75,7 @@ A row exists only for a closed account, and no route removes one. Closing leaves
 |--------|------|---------|
 | task.id | text, primary key | 16 random bytes in base64url, chosen by the creator's device |
 | task.creator_id | text | |
+| task.created_at | integer | The time the server stored the first event |
 | task.head_seq | integer | The sequence number of the last event |
 | task.head_hash | bytes (32) | The hash of the last event. A new event is accepted only if it names this hash as its predecessor |
 | task_event.change_id | integer, primary key | A counter over all events of all tasks. Clients use it as their synchronization cursor |
@@ -175,16 +176,17 @@ A client lists a task only when its own account is a participant in the computed
 
 ## What a client stores
 
-Everything a client stores belongs to one account: the name of every stored entry starts with the id of the account. One more entry lists the accounts registered on the device, with their user names, so that the login screen knows which accounts it holds keys for. Two accounts that use the same phone in turn, or two tabs of the same browser, never share a cursor, a cache or an inbox.
+Everything a client stores belongs to one account: the name of every stored entry carries the id of the account. One more entry lists the accounts registered on the device, with their user names, so that the login screen knows which accounts it holds keys for. Two accounts that use the same phone in turn, or two tabs of the same browser, never share a cursor, a cache or an inbox.
 
 | Data | On the phone | In the browser |
 |------|--------------|----------------|
 | Private keys | The secure storage of the device | The storage of the browser profile |
 | Session token | The secure storage of the device | The storage of the tab, so that each tab can hold a different account |
-| Known accounts | For each user name, the account id seen first and its key bundle, and whether the fingerprint was confirmed | Same |
-| Known groups | For each group, the highest roster version seen | Same |
-| Tasks | The envelopes and the wrapped keys as they came from the server, still encrypted; the head of each task; the synchronization cursor | Same |
+| Own account | The key bundle of the account, checked against the private keys at each start | Same |
+| Known user names | For each user name that a search or the screen of an account showed, the account id seen first under it | Same |
+| Known groups | For each group, the highest roster version that the device has verified | Same |
+| Tasks | Nothing between starts. While the application runs, the events, the unwrapped keys, the state of each task and the synchronization cursor are in memory, and at each start the history is read from the server again | Same |
 | Inbox | One entry for each task received and each completion: the task id, the position of the event, its kind, who wrote it, when, and a read mark. The title is decrypted when the entry is shown. Next to the entries, the position of the last event that was looked at for notices, so that an event raises its notice once. The newest 100 entries are kept | Same |
 | Local log | One entry for each action of the user and each failed check: the time, the kind, the ids of the task and the account concerned, and a position and a reason code where they apply. It holds no title and no name: the screen looks them up when it draws an entry. A failed check that the log already holds is not added a second time; instead its one entry counts how often that check has failed, records when it failed last, and moves to the front as the newest. At most 20 entries for accounts whose key bundle failed verification are kept, the newest, so that a server sending many such accounts cannot push an earlier trace out of the log. The newest 200 entries overall are kept | Same |
 
-Decrypted task content is kept in memory only. The cache and the log keep their most recent entries and drop the oldest, because the storage of a phone application is limited to a few megabytes.
+Task content is kept in memory only, encrypted or decrypted. The inbox and the log keep their most recent entries and drop the oldest, because the storage of a phone application is limited to a few megabytes.
