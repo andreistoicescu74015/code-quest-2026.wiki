@@ -1,3 +1,2 @@
 - [Home](Home)
 - [Requirements](Requirements)
-- [Contributing](Contributing)
