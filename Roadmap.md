@@ -45,7 +45,7 @@ The rules that decide the order:
 | 8 | Transport and hardening | P1 | C3, C5 | 40 min | The phone reaches the server over TLS 1.3 with a certificate that Android trusts. Too many requests are answered with 429. A user name that suddenly maps to another account raises the warning. All the attacks built so far are run once in a row, as in the demo | Planned |
 | 9 | Database at rest, shown | P2 | A1 | 15 min | With the server stopped, a copy of the database file cannot be opened without the passphrase and contains no known user name. The same file opens with the passphrase | Planned |
 | 10 | Group hierarchy and subtasks | P2 | B1, B2 | 60 min | Members of a group have ranks. The leader of a group splits a task into smaller tasks for members, and the task completes when all of them are completed | Planned |
-| 11 | AI agent | P2 | A2 | 60 min | An account of kind `agent`, run from the command line, receives a task, produces its result and completes it. The other participants are informed as for a person | Planned |
+| 11 | AI agent | P2 | A2 | 60 min | An account of kind `agent`, run from the command line, receives a task, produces its result and completes it. The other participants are informed as for a person. The model behind the agent is a hosted one first, then one that runs on the laptop itself, which keeps the text of the task inside the chain | Planned |
 | 12 | Extras | P2 | B3, F18, F19, F25 | | Fingerprints are confirmed by scanning a QR code. The last synchronized tasks are shown without the server. The user switches the interface between Romanian and English. The application is tried in Expo Go on iOS | Planned |
 
 ## The demo

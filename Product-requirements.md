@@ -102,7 +102,7 @@ The priority says when a requirement is built: P0 first, then P1, then P2. [Road
 | F20 | The database of the server is encrypted at rest | A1 | P2 |
 | F21 | A group has a hierarchy of roles | B1 | P2 |
 | F22 | The leader of a group splits a task into smaller tasks for its members, and the task completes when all of them are completed. The split and the completion of each smaller task are events of the same task, so every participant's device computes the completion by itself | B2 | P2 |
-| F23 | An AI agent with its own account receives a task, carries it out and returns the result in the note of the completion. The agent's profile says which model it uses and where that model runs | A2 | P2 |
+| F23 | An AI agent with its own account receives a task, carries it out and returns the result in the note of the completion. The agent reaches its model through one small interface, so the model can be a hosted one or one that runs on the company's own machine, and the agent's profile says which | A2 | P2 |
 | F24 | The application runs on iOS | B3 | P2 |
 | F25 | A user chooses the language of the interface, Romanian or English | C1 | P2 |
 
