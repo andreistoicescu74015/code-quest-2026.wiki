@@ -20,7 +20,7 @@ erDiagram
     ACCOUNT ||--o{ AUDIT_ENTRY : "acts in"
 ```
 
-Byte values are stored as blobs. Times are integers, in milliseconds since 1 January 1970 UTC. One more table, `meta`, holds a single setting: the version of the database format, which the server checks when it starts.
+Byte values are stored as blobs. Times are integers, in milliseconds since 1 January 1970 UTC. One more table, `meta`, holds the version of the database format, which the server checks when it starts. The attack script of the demo also keeps there the values it needs to undo each attack.
 
 ### account
 
@@ -33,7 +33,7 @@ Byte values are stored as blobs. Times are integers, in milliseconds since 1 Jan
 | sign_pub | bytes (32) | Ed25519 public key. It verifies the account's signatures |
 | box_pub | bytes (1216) | Public key of the hybrid KEM: 1184 bytes of ML-KEM-768, then 32 of X25519. Task keys are wrapped for it |
 | keys_created_at | integer | The time written in the signed key bundle |
-| keys_sig | bytes (64) | Signature of the key bundle, which covers the user name, the display name, the kind and both public keys |
+| keys_sig | bytes (64) | Signature of the key bundle, which covers the user name, the display name, the kind, both public keys and `keys_created_at` |
 | auth_salt, auth_hash | bytes | A salted scrypt hash of the authentication key that the client derives from the password. The password itself never reaches the server |
 | created_at | integer | |
 
@@ -66,7 +66,7 @@ A row exists only for a closed account, and no route removes one. Closing leaves
 | group.version | integer | The version of the current roster. It grows by one with every change |
 | group.roster | text (JSON) | The signed roster: the salt, the name of the group and its members with their roles |
 | group.roster_sig | bytes (64) | The leader's signature of the roster |
-| group_member.group_id, account_id | text, primary key together | One row per member, copied from the roster so that the server can answer "which groups is this account in" |
+| group_member.group_id, account_id | text, primary key together | One row per member, copied from the roster when it is stored. No route reads these rows: the list of groups serves every roster to every account |
 | group_member.role | text | `leader` or `member` |
 
 ### task, task_event and task_grant
@@ -178,7 +178,7 @@ A client lists a task when its own account is a participant in the computed stat
 
 ## What a client stores
 
-Everything a client stores belongs to one account: the name of every stored entry carries the id of the account. One more entry lists the accounts registered on the device, with their user names, so that the login screen knows which accounts it holds keys for. Two accounts that use the same phone in turn, or two tabs of the same browser, never share a cursor, a cache or an inbox.
+What a client stores belongs to one account: the name of each such entry carries the id of the account. Two more entries are shared by the accounts of a device. One lists the accounts registered on it, with their user names, so that the login screen knows which accounts it holds keys for. The other is the open session, one on a phone and one in each tab of a browser. Two accounts that use the same phone in turn, or two tabs of the same browser, never share a cursor, a cache or an inbox.
 
 | Data | On the phone | In the browser |
 |------|--------------|----------------|
