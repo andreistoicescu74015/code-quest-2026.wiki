@@ -74,12 +74,14 @@ The first screen of the client opens the self-test. Run it on every device befor
 
 `apps/server/scripts/attack.ts` plays someone who controls the server and its database. It needs the passphrase in `CQ_DB_PASSPHRASE` and can run while the server is running. From `apps/server`:
 
-```
-node scripts/attack.ts swap-key ioana
-node scripts/attack.ts restore-key ioana
-```
+| Command | What the attacker does | What a client shows afterwards | Undo |
+|---------|------------------------|--------------------------------|------|
+| `node scripts/attack.ts swap-key ioana` | Replaces the encryption key of an account with a key of their own, hoping to receive the next task meant for that account | The server sent an account whose keys fail verification, and it was left out | `restore-key ioana` |
+| `node scripts/attack.ts read-tasks` | Prints everything the database holds about tasks | Nothing changes. The output is who wrote each event, who it gave the task to, and a body that is ciphertext | |
+| `node scripts/attack.ts flip-byte` | Changes one byte of the newest stored event | The task is marked as damaged: the signature of the event no longer verifies | `restore-byte` |
+| `node scripts/attack.ts forge-event` | Adds an event to the newest task in the name of its creator | The task is marked as damaged from that event, and the state before it is shown | `remove-forged` |
 
-`swap-key` replaces the encryption key of the account with a key of the attacker, who hopes to receive the next task meant for that account. A client that looks the account up afterwards says that the server sent an account whose keys fail verification, and leaves it out. `restore-key` puts the real key back. [Roadmap](Roadmap#attacks-shown) lists the attacks and the slice that adds each one.
+[Roadmap](Roadmap#attacks-shown) lists all the attacks of the demo and the slice that adds each one.
 
 ## Tests
 
