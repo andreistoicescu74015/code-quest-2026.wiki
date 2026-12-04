@@ -34,7 +34,7 @@ The server listens on port 3000 on every network interface. `http://localhost:30
 | `CQ_DATA_DIR` | `data` | The folder of the database. The scripts below read the same setting |
 | `CQ_TLS_CERT` | not set | The certificate of the server followed by the chain of its authority, as a PEM file. Set together with `CQ_TLS_KEY`, it makes the server speak HTTPS (see [Serve over HTTPS](#serve-over-https)) |
 | `CQ_TLS_KEY` | not set | The private key of that certificate, as a PEM file |
-| `CQ_WEB_ORIGINS` | `http://localhost:8081,http://127.0.0.1:8081` | The origins that the browser client is served from, separated by commas. An origin is the scheme, host and port of a page. The server lets a browser read its answers, and opens the real-time channel for a browser, only on pages of these origins. A client served from another port, or from another machine, has to be added here |
+| `CQ_WEB_ORIGINS` | `http://localhost:8081,http://127.0.0.1:8081` | The origins that the browser client is served from, separated by commas. An origin is the scheme, host and port of a page. A request that names an origin is served only when that origin is in this list or is the server's own, and any other is refused with 403 `origin_not_allowed` ([API](API#real-time-channel)). A client served from another port, or from another machine, has to be added here |
 
 During development, `npm run server` restarts the server whenever a source file changes. It cannot ask a question at each restart, so it reads the passphrase from the environment. In PowerShell:
 
@@ -95,7 +95,7 @@ The phone gets that address when Expo Go loads the application again from the QR
 
 Four things to know when changing from one way to the other:
 
-- Both commands are run from the root of the repository. Started by hand from the root, Metro finds no application and fails with `Unable to resolve "../../App"`.
+- Run both npm commands from the root of the repository. Running `npx expo start` yourself from the root fails with `Unable to resolve "../../App"`, because the application is in `apps/mobile`.
 - Metro reads `EXPO_PUBLIC_API_URL` when it starts, so it has to be stopped and started again after the setting changes. If the client still calls the old address, start Metro once with an empty cache: `npm run start -w @cq/mobile -- --clear`.
 - A setting stays in the PowerShell window it was made in. To go back to plain HTTP, open new windows, or remove the settings first: `Remove-Item Env:CQ_TLS_CERT, Env:CQ_TLS_KEY, Env:EXPO_PUBLIC_API_URL`.
 - Over HTTPS the answers carry the `Strict-Transport-Security` header. A browser that has opened the server this way uses only HTTPS for that host name for a year, on every port, so a server without a certificate is afterwards opened in that browser as `localhost` or by its IP address.
@@ -114,7 +114,7 @@ The login screen and the profile have a link, `Check this device`, that opens th
 
 Under each check of the cryptography the screen says what the building block is, what the application uses it for, what the check feeds in and what it compares the result with.
 
-The last button of the screen, `Delete the accounts from this device`, exists for the demo, where the database of the server is emptied and the cast is registered again. After a second press it goes through the accounts of the device and deletes none that is still open on the server. For each one it asks the server for the state of the account:
+The last button of the screen, `Delete the accounts from this device`, exists for the demo, where the database of the server is emptied and the accounts of the demo are registered again. After a second press it goes through the accounts of the device and deletes none that is still open on the server. For each one it asks the server for the state of the account:
 
 | What the server says | What the button does |
 |----------------------|----------------------|
