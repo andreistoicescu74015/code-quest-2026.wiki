@@ -12,7 +12,7 @@ The server works on what remains in clear, which is what it needs in order to de
 |------------------|------------------------|
 | User names, display names and public keys | Passwords and private keys |
 | Groups, with their names, members and roles | The title, the description and the deadline of a task |
-| Who wrote each event of a task, when, how large it is, and which accounts it gave the task to | The body of any event: what was created, which account or group a hand-over named as its target, the note of a completion |
+| Who wrote each event of a task, when, which accounts it gave the task to, and its size rounded up to a multiple of 256 bytes | The body of any event: what was created, which account or group a hand-over named as its target, the note of a completion |
 
 The second row on the left has a consequence that this page states plainly. From who gave the task to whom, the server knows the shape of the assignment chain and the number of hand-overs. An event that gives the task to no one is, in this version, a completion, so the server can also tell that a task was completed and when. It cannot tell what the task is.
 
@@ -112,7 +112,7 @@ The device draws a random task key and a random task id, encrypts the body of th
 
 ```
 aad        = ["cq1.event.aad", taskId, seq, prev, author]
-ciphertext = AES-256-GCM(taskKey, nonce, body, aad)
+ciphertext = AES-256-GCM(taskKey, nonce, padded body, aad)
 sig        = Ed25519(author signing key,
                      ["cq1.event", taskId, seq, prev, author, createdAt, recipients, nonce, ciphertext])
 hash       = SHA-256(signing input, followed by sig)
@@ -126,6 +126,7 @@ Each choice above closes one attack:
 - The associated data binds the ciphertext to its task, its position and its author. A ciphertext copied into another task, another position or under another author's name does not decrypt.
 - The signature covers the ciphertext and the whole envelope. The server checks it before storing the event, and every participant checks it again before trusting the event, so neither a stranger nor the server can write an event in someone else's name.
 - `recipients` lists the accounts that the event gives the task key to. It is signed, and the server refuses a request whose wrapped keys are for any other set of accounts. A participant cannot hand the key to an account without that account appearing in the signed history.
+- The body is padded with spaces to the next multiple of 256 bytes before it is encrypted, so the size of an event does not give away the length of a title or of a description.
 - The nonce is random, 96 bits long, and drawn again for every encryption, including when an event is sent again after a refusal. NIST SP 800-38D allows random nonces of this length for at most 2^32 encryptions with one key. A task key encrypts the events of one task, and the server accepts at most 64 of them.
 
 ### Handing a task over

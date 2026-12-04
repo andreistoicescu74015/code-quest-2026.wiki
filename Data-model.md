@@ -113,7 +113,7 @@ A task is the ordered list of its events. An event travels and is stored as an e
 
 ### Body
 
-The body is a JSON object, encrypted. Its `type` field is one of:
+The body is a JSON object, padded with spaces to a multiple of 256 bytes and then encrypted. Its `type` field is one of:
 
 | Type | Fields | Written by |
 |------|--------|------------|
