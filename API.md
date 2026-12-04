@@ -22,9 +22,9 @@ This page specifies the interface between a client and the server: the routes, t
 | `GET /v1/me` | The account of the session | 200 | 401 |
 | `GET /v1/accounts?search=` | Find accounts by user name or display name | 200, key bundles | 401 |
 | `GET /v1/accounts/{id}` | One account | 200, a key bundle | 401, 404 |
-| `POST /v1/groups` | Create a group from a signed roster | 201 | 401, 409 `group_exists`, 422 `invalid_signature` |
-| `GET /v1/groups` | All groups with their rosters | 200 | 401 |
-| `PUT /v1/groups/{id}/roster` | Replace the roster with its next version | 200 | 401, 403 `not_leader`, 409 `stale_version`, 422 `invalid_signature` |
+| `POST /v1/groups` | Create a group from a signed roster | 201 | 401, 403 `not_leader`, 409 `group_exists`, 422 `invalid_signature`, 422 `unknown_member` |
+| `GET /v1/groups` | All groups with their rosters, and the key bundles of the accounts they name | 200 | 401 |
+| `PUT /v1/groups/{id}/roster` | Replace the roster with its next version | 200 | 401, 403 `not_leader`, 404, 409 `stale_version`, 422 `invalid_signature`, 422 `unknown_member` |
 | `POST /v1/tasks` | Create a task from its first event | 201 | 401, 403 `not_author`, 409 `task_exists`, 422 `invalid_signature`, 422 `grant_mismatch` |
 | `POST /v1/tasks/{id}/events` | Append an event, with the wrapped keys it brings | 201 | 401, 403 `not_author`, 403 `not_reader`, 404, 409 `stale_head`, 409 `task_full`, 422 `invalid_signature`, 422 `grant_mismatch` |
 | `GET /v1/sync?cursor=` | Everything new for the account since a cursor | 200 | 401 |
@@ -88,12 +88,14 @@ The client checks the signature and that `id` is the fingerprint of `signPub` be
 A group is created and changed by sending its whole roster, signed by the leader:
 
 ```json
-{ "roster": { "groupId": "...", "salt": "...", "version": 2, "leader": "...", "name": "Echipa QA",
+{ "roster": { "groupId": "...", "salt": "...", "version": 2, "leader": "...", "name": "QA team",
               "members": [ ["<account id>", "leader"], ["<account id>", "member"] ] },
   "sig": "..." }
 ```
 
-The server checks that `groupId` is derived from `leader` and `salt`, that the account of the session is that leader, that the signature is valid for the leader's key, and that `version` is 1 for a new group or one more than the stored version. It cannot change a roster itself, because it cannot sign one. Every client makes the same checks on a roster it receives.
+The server checks that `groupId` is derived from `leader` and `salt`, that the account of the session is that leader (otherwise 403 `not_leader`), that the signature is valid for the leader's key, that every member is a registered account (otherwise 422 `unknown_member`), and that `version` is 1 for a new group or one more than the stored version (otherwise 409 `stale_version`). A roster sent to the address of another group is refused with 422 `invalid_input`. The server stores the roster and its signature as they came and serves exactly those. It cannot change a roster itself, because it cannot sign one. Every client makes the same checks on a roster it receives.
+
+`GET /v1/groups` answers with `{"groups": [...], "accounts": [...]}`: every group as its signed roster, in the order of creation, and the key bundle of every account these rosters name. A client needs the bundle of the leader to check a roster and the bundles of the members to wrap a task key for them. The list of groups is open to every account, like the directory of accounts.
 
 ## Tasks
 

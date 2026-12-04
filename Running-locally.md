@@ -83,6 +83,7 @@ Notifications are checked from the inbox of an account, the screen named `Noută
 | `node scripts/attack.ts flip-byte` | Changes one byte of the newest stored event | The task is marked as damaged: the signature of the event no longer verifies | `restore-byte` |
 | `node scripts/attack.ts forge-event` | Adds an event to the newest task in the name of its creator | The task is marked as damaged from that event, and the state before it is shown | `remove-forged` |
 | `node scripts/attack.ts edit-audit` | Changes the outcome of the newest refused login in the audit log to `ok`, as someone with the database but without the key of the log would | Nothing changes on a client. `node scripts/audit.ts verify` names the entry | `restore-audit` |
+| `node scripts/attack.ts add-member dan` | Adds an account to the stored roster of the newest group, with the version raised by one, hoping that the account receives the next task handed over to the group | The roster that the server now serves fails the check that every client makes on a roster: its signature is not the leader's | `remove-member` |
 
 A second script plays a client that was modified to break the rules of a task. It needs no passphrase, because it talks to the server through the API like any client, with keys of its own:
 
