@@ -42,7 +42,7 @@ The rules that decide the order:
 | 5 | Chain on the card | P1 | C8 | 45 min | The task screen shows the chain as a tree above the card: who gave the task to whom and when, who holds it now, and how many of the 3 delegations are used. The card in the list shows the chain as a strip of nodes. Both read correctly for the example from the brief | Planned |
 | 6 | Logs | P1 | C10 | 25 min | The server records every authentication attempt and every change. The script that verifies the audit chain passes, and fails after one row is edited by hand. The log screen on the phone lists the user's actions and the events the client rejected | Planned |
 | 7 | Groups | P1 | C6, C7 | 40 min | A user creates a group and adds two members. A task handed over to the group reaches each member and the chain shows the group as one node. A roster that the leader did not sign is refused by the server and by the clients | Planned |
-| 8 | Transport and hardening | P1 | C3, C5 | 40 min | The phone reaches the server over TLS 1.3 with a certificate that Android trusts. Too many requests are answered with 429. A user name that suddenly maps to another account raises the warning. All the attacks built so far are run once in a row, as in the demo | Planned |
+| 8 | Transport and hardening | P1 | C3, C5 | 40 min | The phone reaches the server over TLS 1.3 with a certificate that Android trusts. Too many requests are answered with 429. A user name that suddenly maps to another account raises the warning. All the attacks built so far are run once in a row, as in the demo | Planned. The certificate is already obtained and checked, as [what only the phone can confirm](#what-only-the-phone-can-confirm) describes |
 | 9 | Database at rest, shown | P2 | A1 | 15 min | With the server stopped, a copy of the database file cannot be opened without the passphrase and contains no known user name. The same file opens with the passphrase | Planned |
 | 10 | Group hierarchy and subtasks | P2 | B1, B2 | 60 min | Members of a group have ranks. The leader of a group splits a task into smaller tasks for members, and the task completes when all of them are completed | Planned |
 | 11 | AI agent | P2 | A2 | 60 min | An account of kind `agent`, run from the command line, receives a task, produces its result and completes it. The other participants are informed as for a person. The model behind the agent is a hosted one first, then one that runs on the laptop itself, which keeps the text of the task inside the chain | Planned |
@@ -119,3 +119,18 @@ The self-test was run on the phone of the demo (Android, API level 36) on 4 Dece
 | Unwrapping it | 38 ms | 1 ms |
 
 At these times, verifying a task with all its 6 possible valid events takes about 0.2 seconds on the phone.
+
+The public host name of the server was looked up on the same day, from the phone on the hotspot and from the laptop: `/health`, opened through the name, answered on both. The phone therefore resolves the name to the hotspot address, which the certificate of slice 8 depends on.
+
+The certificate was obtained on the same day too, ahead of slice 8, because it is the one step that depends on services outside the laptop and a failure had to show early. It comes from Let's Encrypt through the DNS challenge of the ACME protocol: the proof is a TXT record, set through the interface of DuckDNS, and setting it left the address record of the name in place. The ACME account has no contact address. The certificate has an ECDSA P-256 key and is valid until 4 March 2027. Its chain goes from the certificate through the intermediate YE2 and the root YE to ISRG Root X2, signed in turn by ISRG Root X1, which Android has trusted since version 7.1.
+
+It was checked on a stand-in HTTPS server on port 3443 that accepts nothing below TLS 1.3:
+
+| Check | Result |
+|-------|--------|
+| The steps, run first against the test environment of Let's Encrypt | A test certificate after 33 seconds, with the TXT record on all 9 name servers of DuckDNS |
+| `/health` from the laptop, with the certificate store of Windows and with the one of Node | The certificate is accepted. The connection is TLS 1.3 with `TLS_AES_256_GCM_SHA384` |
+| A client that offers TLS 1.2 at most | The handshake is refused |
+| `/health` from the browser of the phone, on the hotspot | It opens with no warning, over TLS 1.3 |
+
+This settles the row about the certificate in the table above for the browser of the phone. The application in Expo Go takes its trusted authorities from Android itself and not from the browser, so the same row is confirmed for the application when slice 8 moves the server and the client to HTTPS.
