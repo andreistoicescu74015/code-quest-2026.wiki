@@ -35,6 +35,7 @@ The mentors answered these questions about the criteria during the event:
 
 - C1: "minimal API" does not prescribe a technology. The server can be written in any language and framework.
 - C7: the limit of 3 delegations applies to the task as a whole. All the delegations of a task are counted together, across every branch of its assignment chain. The first assignment, made by the creator of the task, is not one of the 3. In the example from C8, X assigning the task to Y does not count, and Y assigning it to Z and to T uses 2 of the 3.
+- C11: end-to-end encryption covers everything attached to a task, not only its title and description.
 - AI agents: the scored criteria do not require agents in the application. An agent that carries out a task is a bonus, listed below as A2.
 
 ## Points the brief leaves open
