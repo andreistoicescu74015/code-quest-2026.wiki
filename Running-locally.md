@@ -65,6 +65,17 @@ npm run mobile
 
 ## Serve over HTTPS
 
+The server runs in one of two ways, and the client has to be started for the same one:
+
+| | Without a certificate | With a certificate |
+|---|---|---|
+| The server is started with | `npm run start -w @cq/server` | the same command, after `CQ_TLS_CERT` and `CQ_TLS_KEY` are set |
+| It listens on | plain HTTP, port 3000 | HTTPS, port 3443, TLS 1.3 only |
+| The client is started with | `npm run mobile` | the same command, after `EXPO_PUBLIC_API_URL` is set to `https://<host name>:3443` |
+| To see that it answers | `http://localhost:3000/health` | `https://<host name>:3443/health` |
+
+One server process speaks one of the two. A server started without a certificate does not answer on port 3443, and one started with a certificate does not answer plain HTTP.
+
 The server speaks HTTPS, and for the real-time channel WSS, which is a WebSocket over TLS, when it is started with a certificate. Two settings name the files, as absolute paths or as paths from `apps/server`. In PowerShell:
 
 ```
@@ -82,7 +93,15 @@ $env:EXPO_PUBLIC_API_URL = 'https://<host name>:3443'
 npm run mobile
 ```
 
-The phone and the browser both get that address: the phone when Expo Go loads the application again from the QR code, the browser when `http://localhost:8081` is reloaded. The address has to hold the host name and not an IP address, because a client accepts the certificate only for the name it was issued for.
+The phone and the browser both get that address: the phone when Expo Go loads the application again from the QR code, the browser when `http://localhost:8081` is reloaded. The address has to hold the host name and not an IP address, because a client accepts the certificate only for the name it was issued for. The self-test screen shows the address the client uses, and its row about the server answering passes when the device accepts the certificate.
+
+Three things to know when changing from one way to the other:
+
+- Both commands are run from the root of the repository. `npm run mobile` starts Metro in the folder of the client. Started by hand from the root, Metro finds no application and fails with `Unable to resolve "../../App"`.
+- Metro reads `EXPO_PUBLIC_API_URL` when it starts, so it has to be stopped and started again after the setting changes. If the client still calls the old address, start Metro once with an empty cache: `npm run start -w @cq/mobile -- --clear`.
+- A setting stays in the PowerShell window it was made in. To go back to plain HTTP, open new windows, or remove the settings first: `Remove-Item Env:CQ_TLS_CERT, Env:CQ_TLS_KEY, Env:EXPO_PUBLIC_API_URL`.
+
+For the phone, the laptop needs its hotspot on and a connection to the internet: the phone looks the host name up through the laptop, and the name leads to the address of the laptop on the hotspot.
 
 Over HTTPS the answers carry the `Strict-Transport-Security` header. A browser that has opened the server this way uses only HTTPS for that host name for a year, on every port, so a server without a certificate is afterwards opened in that browser as `localhost` or by its IP address.
 

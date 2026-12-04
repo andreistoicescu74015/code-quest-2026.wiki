@@ -71,7 +71,7 @@ The brief asks for groups and leaves their behaviour open. These are choices of 
 1. Any account can create a group and becomes its leader.
 2. Only the leader adds and removes members.
 3. Every account sees the groups and their members and can hand a task over to any group. The server holds one company.
-4. A task handed over to a group goes to every member the group has at that moment. Each of them becomes a participant. An account that joins the group later does not receive the task.
+4. A task handed over to a group goes to every member the group has at that moment. Each of them becomes a participant. An account that joins the group later does not receive the task, and an account that is removed from the group later keeps the tasks it received: it is a participant of each, holds their keys, and stays in their chains. The chain shows which version of the roster a hand-over used.
 5. A member has a role in the group. The first version has two roles, leader and member. The bonus B1 adds a hierarchy on top of them.
 
 ## Functional requirements
