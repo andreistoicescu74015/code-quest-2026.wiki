@@ -26,8 +26,9 @@ The rules that decide the order:
 
 1. Its automated checks pass: the tests of the protocol package and of the server, and the type check.
 2. It works on the phone in Expo Go and in the browser, following the steps in its row below.
-3. The wiki pages it changes are updated in the same step.
-4. It is committed, one commit for each logical change, as [CONTRIBUTING.md](https://github.com/andreistoicescu74015/code-quest-2026/blob/main/CONTRIBUTING.md) describes.
+3. If the slice builds the defence against one of the [attacks shown](#attacks-shown) in the demo, the script that carries out the attack exists and ends as that table says.
+4. The wiki pages it changes are updated in the same step.
+5. It is committed, one commit for each logical change, as [CONTRIBUTING.md](https://github.com/andreistoicescu74015/code-quest-2026/blob/main/CONTRIBUTING.md) describes.
 
 ## Slices
 
@@ -41,7 +42,7 @@ The rules that decide the order:
 | 5 | Chain on the card | P1 | C8 | 45 min | The task screen shows the chain as a tree above the card: who gave the task to whom and when, who holds it now, and how many of the 3 delegations are used. The card in the list shows the chain as a strip of nodes. Both read correctly for the example from the brief | Planned |
 | 6 | Logs | P1 | C10 | 25 min | The server records every authentication attempt and every change. The script that verifies the audit chain passes, and fails after one row is edited by hand. The log screen on the phone lists the user's actions and the events the client rejected | Planned |
 | 7 | Groups | P1 | C6, C7 | 40 min | A user creates a group and adds two members. A task handed over to the group reaches each member and the chain shows the group as one node. A roster that the leader did not sign is refused by the server and by the clients | Planned |
-| 8 | Transport and hardening | P1 | C3, C5 | 40 min | The phone reaches the server over TLS 1.3 with a certificate that Android trusts. Too many requests are answered with 429. A user name that suddenly maps to another account raises the warning. The evidence scripts run | Planned |
+| 8 | Transport and hardening | P1 | C3, C5 | 40 min | The phone reaches the server over TLS 1.3 with a certificate that Android trusts. Too many requests are answered with 429. A user name that suddenly maps to another account raises the warning. All the attacks built so far are run once in a row, as in the demo | Planned |
 | 9 | Database at rest, shown | P2 | A1 | 15 min | With the server stopped, a copy of the database file cannot be opened without the passphrase and contains no known user name. The same file opens with the passphrase | Planned |
 | 10 | Group hierarchy and subtasks | P2 | B1, B2 | 60 min | Members of a group have ranks. The leader of a group splits a task into smaller tasks for members, and the task completes when all of them are completed | Planned |
 | 11 | AI agent | P2 | A2 | 60 min | An account of kind `agent`, run from the command line, receives a task, produces its result and completes it. The other participants are informed as for a person | Planned |
@@ -58,9 +59,26 @@ Every slice is checked against the same cast, which is also the cast of the pres
 | Z | Browser window 2 | Uses the third delegation, then tries a fourth and is refused |
 | T | Browser window 3 | Completes the task |
 
-The sequence: X creates a task on the phone and assigns it to Y. Y delegates it to Z and to T. The chain on the phone grows without a refresh. Z delegates once more, and the next attempt is refused with its reason. T completes the task, and the phone shows the notice. Then come the pieces of evidence: the body of a request in the browser's network panel, the rows of the database, an event changed by hand that the client marks as damaged, the audit chain verified, and a copy of the database that does not open.
+The sequence: X creates a task on the phone and assigns it to Y. Y delegates it to Z and to T. The chain on the phone grows without a refresh. Z delegates once more, and the next attempt is refused with its reason. T completes the task, and the phone shows the notice. Then come the attacks.
 
 A script empties the database, and a button on the self-test screen makes a device forget its accounts, so that the cast can be registered again from nothing.
+
+### Attacks shown
+
+The application is built for the case where things go wrong, the server included. Each attack below is carried out for real during the demo, by a script that has full access to the server and its database, or by a client that was modified to break the rules. The script is written in the slice that builds the defence.
+
+| Attack | What happens | Slice |
+|--------|--------------|------:|
+| A password is stolen | Login from another device is refused, because that device cannot sign the challenge | 1 |
+| Someone who controls the server replaces the public key of an account, to receive the next task meant for it | Every client refuses the key bundle: the key does not match the id of the account | 1 |
+| The same attacker reads the database | The rows of a task are ciphertext, while the same task is readable on a participant's device | 2 |
+| The same attacker changes one byte of a stored event, or inserts an event in a participant's name | The client marks the task as damaged from that event, because the signature or the chain does not verify | 2 |
+| A modified client delegates a fourth time, or attaches a key for an account that its event does not name | The server refuses keys that do not match the signed recipients, and every honest client marks the fourth delegation as rejected | 3 |
+| The audit log is edited | The verification script names the first broken entry | 6 |
+| The attacker adds an account to a group | The roster is refused, because only the leader's key produces the id of the group | 7 |
+| The server answers a search for a known user name with another account | The device warns that the name now points to a different account | 8 |
+| The traffic is captured | TLS on the wire, and under it a request body that is ciphertext, as the browser's network panel shows | 8 |
+| The database file, or the whole disk, is copied | The copy does not open without the passphrase | 9 |
 
 ## Decisions taken early
 
