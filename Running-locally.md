@@ -81,6 +81,14 @@ The first screen of the client opens the self-test. Run it on every device befor
 | `node scripts/attack.ts flip-byte` | Changes one byte of the newest stored event | The task is marked as damaged: the signature of the event no longer verifies | `restore-byte` |
 | `node scripts/attack.ts forge-event` | Adds an event to the newest task in the name of its creator | The task is marked as damaged from that event, and the state before it is shown | `remove-forged` |
 
+A second script plays a client that was modified to break the rules of a task. It needs no passphrase, because it talks to the server through the API like any client, with keys of its own:
+
+```
+node scripts/rogue-client.ts ana
+```
+
+It creates a task, assigns it to the account named on the command line, uses the 3 delegations, and then delegates a fourth time. The server stores that event, because it cannot read it, and the named account sees it in the task marked as rejected. Then it sends a hand-over with a wrapped key for an account that its signed event does not name, and prints the refusal of the server, 422 `grant_mismatch`.
+
 [Roadmap](Roadmap#attacks-shown) lists all the attacks of the demo and the slice that adds each one.
 
 ## Tests
