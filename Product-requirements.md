@@ -142,6 +142,7 @@ The priority says when a requirement is built: P0 first, then P1, then P2. [Road
 Each item says how it would be added.
 
 - Notifications while the application is closed. They need a push service and a native build of the application, which Expo Go does not allow. The application would register a push token and the server would send a push without content.
+- An AI agent that carries out a task (F23, bonus A2). It was left out on the day of the event, so that the scored criteria could be finished and shown. The format already has a place for it: an account is a person or an agent, and an agent would use the same API and the same rules as any client.
 - Changing a task after creation. It would be one more kind of event, signed by the creator.
 - Removing a participant from a task. The task key would be replaced and shared again with the remaining participants.
 - Using an account on a second device, or after its device is lost. The private keys exist only on the device where the account was registered, and the server cannot restore them. A recovery code shown at registration would let the user move the keys to another device.

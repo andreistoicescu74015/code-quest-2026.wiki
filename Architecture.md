@@ -26,7 +26,7 @@ flowchart LR
 | Client | `apps/mobile` | React Native 0.88 with Expo SDK 58, Expo Router, TypeScript | The screens, the local storage and the synchronization. It runs in Expo Go on an Android phone and, through react-native-web, in a desktop browser |
 | Protocol package | `packages/protocol` | TypeScript, `@noble/curves`, `@noble/hashes`, `@noble/ciphers`, `hpke` with `@panva/hpke-noble`, `zod` | Everything the other parts have to agree on: the shapes of requests, the encryption and the signatures, and the rules of a task |
 | Server | `apps/server` | Node 24, Fastify 5, SQLite through `better-sqlite3-multiple-ciphers` | Accounts, public keys and groups, storing and forwarding encrypted events, the audit log |
-| Agent | `apps/agent` | Node 24 and the protocol package | Bonus A2: an account that receives tasks and carries them out |
+| Agent | `apps/agent` | Node 24 and the protocol package | Bonus A2: an account that receives tasks and carries them out. It was designed and not built: the [Roadmap](Roadmap) says why |
 
 The line that matters in the diagram is the one between the two boxes. Task content exists in readable form only to its left. The server holds ciphertext, and the keys that open it never reach it.
 
