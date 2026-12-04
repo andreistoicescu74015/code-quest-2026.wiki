@@ -71,5 +71,6 @@ Work outside the scored criteria counts the same way. A feature that makes the a
 ## Constraints of this entry
 
 - The mobile client is built for Android and runs in Expo Go, the app that loads a React Native project on a phone without a native build. Other platforms are not promised.
+- The server only stores and forwards data. It does not need to read what it holds, and the application depends on it as little as possible.
 - The server runs on my laptop, and the presentation and the demo are run from it.
 - The presentation is prepared within the 12 hours of the event.
