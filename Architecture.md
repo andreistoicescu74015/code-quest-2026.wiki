@@ -9,7 +9,6 @@ flowchart LR
     subgraph ends ["Devices of the participants: tasks are readable here"]
         phone["Phone<br/>Expo Go on Android"]
         browser["Browser<br/>web build of the same code"]
-        agent["Agent<br/>command-line client, bonus A2"]
     end
     subgraph laptop ["Server: ciphertext and directory data"]
         api["API<br/>Fastify on Node"]
@@ -17,7 +16,6 @@ flowchart LR
     end
     phone -- "HTTPS and WebSocket over TLS 1.3" --> api
     browser -- "HTTPS and WebSocket over TLS 1.3" --> api
-    agent -- "HTTPS and WebSocket over TLS 1.3" --> api
     api --> db
 ```
 
@@ -26,9 +24,10 @@ flowchart LR
 | Client | `apps/mobile` | React Native 0.88 with Expo SDK 58, Expo Router, TypeScript | The screens, the local storage and the synchronization. It runs in Expo Go on an Android phone and, through react-native-web, in a desktop browser |
 | Protocol package | `packages/protocol` | TypeScript, `@noble/curves`, `@noble/hashes`, `@noble/ciphers`, `hpke` with `@panva/hpke-noble`, `zod` | Everything the other parts have to agree on: the shapes of requests, the encryption and the signatures, and the rules of a task |
 | Server | `apps/server` | Node 24, Fastify 5, SQLite through `better-sqlite3-multiple-ciphers` | Accounts, public keys and groups, storing and forwarding encrypted events, the audit log |
-| Agent | `apps/agent` | Node 24 and the protocol package | Bonus A2: an account that receives tasks and carries them out. It was designed and not built: the [Roadmap](Roadmap) says why |
 
 The line that matters in the diagram is the one between the two boxes. Task content exists in readable form only to its left. The server holds ciphertext, and the keys that open it never reach it.
+
+An AI agent that carries out a task (bonus A2) was designed as a third kind of client, a command-line program on the same API, and was not built. The [Roadmap](Roadmap) says why.
 
 ## Repository
 
@@ -37,25 +36,28 @@ The repository is one npm workspace. One `npm install` at the root serves every 
 ```
 apps/
   mobile/        the client: screens, store, synchronization, storage
-  server/        the API, the database module, the audit log
-  agent/         the command-line agent (bonus A2)
+  server/        the API, the database module, the audit log, the scripts of the demo
 packages/
   protocol/      schemas, cryptography, rules of a task, and their tests
 ```
 
 ## Protocol package
 
-The same code encrypts a task on the phone, in the browser and in the agent, and the same code verifies it. The server uses the package to check signatures and to validate requests. Because it is one package, a test that passes in Node covers every device.
+The same code encrypts a task on the phone and in the browser, and the same code verifies it. The server uses the package to check signatures and to validate requests. Because it is one package, a test that passes in Node covers every device.
+
+Each module is one file in `packages/protocol/src`:
 
 | Module | Holds |
 |--------|-------|
-| `encoding` | base64url and the signing inputs |
-| `keys` | Key generation, the key bundle, the fingerprint |
+| `encoding` | base64url, UTF-8 and the signing inputs |
+| `crypto` | The primitives, each behind one function: SHA-256, HKDF, AES-256-GCM, Ed25519, X25519 and the random generator |
+| `account` | The id of an account, its signed key bundle, the fingerprint, the two proofs of a login and the statement that closes an account |
 | `event` | Encrypting, signing, verifying and decrypting an event, and its hash |
-| `wrap` | Wrapping the task key for a recipient with HPKE, and unwrapping it |
+| `wrap` | The key pair that task keys are wrapped for, wrapping a task key for a recipient with HPKE, and unwrapping it |
 | `task` | The function that turns a list of events into the state of a task and applies the rules |
-| `roster` | Signing and verifying a group roster |
+| `roster` | The id of a group, and signing and verifying its roster |
 | `schemas` | The schema of every request and response, shared by client and server |
+| `selftest` | The checks against published test vectors that run on every device |
 
 The package uses no feature of Node, of the browser or of React Native. Its one outside need is the secure random generator, `crypto.getRandomValues`. The browser and Node have it built in. The JavaScript engine of the phone does not, so the entry file of the application, which runs before any other code, sets it to `getRandomValues` from `expo-crypto`. That function calls the generator of Android and has no fallback. Two other functions that look equivalent can fall back to `Math.random` (`getRandomBytes` in the same module, and the `expo-standard-web-crypto` package), and the application uses neither.
 
@@ -65,13 +67,13 @@ HPKE needs both of its packages on the phone: `hpke` alone runs on WebCrypto, wh
 
 | Layer | What it does |
 |-------|--------------|
-| Screens | Login and registration, the task list, a task with its chain, groups, people, the inbox, the local log and the profile |
-| Store | Holds the tasks, accounts, groups and inbox in memory. Screens redraw when it changes |
-| Synchronization | Calls the API, keeps the cursor, listens on the WebSocket, and retries after a failure |
+| Screens | Login and registration, the task list, a task with its chain, groups, people, the inbox, the local log, the profile and the self-test |
+| Store | Holds the tasks, the accounts they name and the inbox in memory. Screens redraw when it changes. Groups are read from the server each time a screen that shows them opens |
+| Synchronization | Calls the API, keeps the cursor in memory, listens on the WebSocket and connects again when the connection drops |
 | Protocol package | Verifies and decrypts what arrives, and encrypts and signs what leaves |
-| Storage | The private keys in the secure storage of the device, and the cached events, the inbox and the local log in AsyncStorage |
+| Storage | The private keys and the session token in the secure storage of the device. The inbox, the local log and what the device remembers about user names and groups in AsyncStorage. No task is stored: [Data model](Data-model#what-a-client-stores) has the list |
 
-Three small files have one version for the phone and one for the browser, and the bundler picks the right one: the key storage (Android Keystore through `expo-secure-store`, or browser storage), the notifications (`expo-notifications`, or the Notification interface of the browser), and the entry file that sets up the random generator.
+Four small files in `apps/mobile/src/platform` have one version for the phone and one for the browser, and the bundler picks the right one: the key storage (Android Keystore through `expo-secure-store`, or the storage of the browser profile), the storage of the session token, the notifications (`expo-notifications`, or the Notification interface of the browser), and the file that sets up the random generator.
 
 The client decides the rules of a task. The server cannot read a hand-over, so it cannot count delegations. Each client computes the state of a task from its events and rejects an event that breaks a rule, whoever wrote it.
 
@@ -85,7 +87,7 @@ The server is one Node process and one database file.
 
 | Piece | What it does |
 |-------|--------------|
-| Routes | One file for each area: authentication, accounts, groups, tasks, synchronization. Each route declares the schema of its request and response |
+| Routes | One file for each area: authentication, accounts, groups, and tasks with their synchronization. Each route declares the schema of its request and response |
 | Validation and documentation | The schemas validate every request, and the OpenAPI document served at `/docs` is generated from them |
 | Database module | The only place that runs SQL. It opens the encrypted file with a key derived from a passphrase that is given when the server starts, and stops with a clear error when the passphrase is wrong |
 | Real-time hub | Keeps the open WebSocket of each account and sends a signal when an event is stored for a task that account can read |
@@ -142,7 +144,7 @@ The client reads the address of the server from its configuration, and the serve
 | A task as a chain of signed events | The server cannot read a task, so it cannot update one. An append-only chain needs no reading, every event names and proves its author, and the assignment chain on the card is computed from the same events | One encrypted document per task, replaced on every change: no history, no per-author signature, and the last writer wins |
 | Fastify | One schema per route gives the validation, the types and the API documentation. The WebSocket shares the port of the API. It runs as TypeScript without a build step | NestJS, which needs a compile step and has more to explain; Hono; Express |
 | SQLite in one encrypted file | The whole file is encrypted, schema and indexes included, which is what the bonus A1 asks for. There is no database server to start before a demo | PostgreSQL with pg_tde and MariaDB, which leave catalogs or metadata readable and need Docker; the SQLite built into Node, which cannot encrypt |
-| SQL written by hand | The server has 8 tables and a handful of queries | Prisma, whose SQLite adapter is tied to the driver without encryption; Drizzle; Kysely |
+| SQL written by hand | The server has 10 tables and a handful of queries | Prisma, whose SQLite adapter is tied to the driver without encryption; Drizzle; Kysely |
 | TypeScript run directly by Node 24 | Node removes the type annotations itself, so the server and the protocol package need no build | `tsx`, kept as the fallback; compiling with `tsc` |
 | WebSocket as a signal, HTTPS for content | The same code works in React Native and in a browser, and a missed signal loses nothing | Server-sent events, which are one-way; polling; pushing the content itself on the socket, which would make two delivery paths |
 | AsyncStorage for the cache and the local log | It works in Expo Go and in the browser with no configuration | `expo-sqlite`, which on the web needs WebAssembly and special response headers; the file system module, which has no web version |
@@ -165,6 +167,6 @@ The client reads the address of the server from its configuration, and the serve
 |-------|-----------------|------|
 | Protocol | The published test vectors of X25519, Ed25519, HKDF, AES-GCM, HPKE and the hybrid suite that wraps task keys; the hybrid KEM against the same one put together from the primitives of OpenSSL; every rule of a task, with its refusals; that a changed byte anywhere in an event or in a wrapped key is detected | The test runner built into Node |
 | Server | Every route, with its refusals (401, 403, 404, 409, 422, 429), against a temporary database | The test runner built into Node and Fastify's request injection |
-| End to end | The example from the brief, played by four accounts through the real API | A Node script that uses the protocol package |
-| Interface | Each slice, on the phone and in the browser | By hand, following the steps of the slice |
+| End to end | Accounts that register, create a task, hand it over and read it, through the routes of the server | Server tests whose clients are built on the protocol package, as the application is |
+| Interface | The steps of each slice, in the browser and on the phone | In the browser by scripts that drive headless Edge, which are not in the repository. On the phone by hand |
 | Evidence for the demo | The stored rows are ciphertext; a copied database does not open; a modified event is rejected; the audit chain verifies | Scripts in `apps/server/scripts` |
