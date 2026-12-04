@@ -1,6 +1,6 @@
 # Data model
 
-This page lists what the server stores, what a client stores, and the format of the events that make up a task. [Security model](Security-model) explains the cryptography behind the fields named here, and [API](API) shows how the data travels.
+This page answers one question: what does the server store, what does a device store, and what is inside the events that make up a task? [Security model](Security-model) explains the cryptography behind the fields named here, and [API](API) shows how the data travels.
 
 The data falls into two classes. Directory data is what the server has to read in order to work: accounts, public keys, groups, and which accounts were given which task. Task data is what the server only stores and forwards: the bodies of the events of a task, encrypted on the device of their author.
 
@@ -141,9 +141,11 @@ The first set is about integrity. If an event fails one of them, the history is 
 
 | Integrity check |
 |-----------------|
+| The event names this task and the position at which it is read |
 | The signature is valid for the key of `author`, and the id of `author` is the fingerprint of that key |
 | `prev` is the hash of the event before it |
 | The body decrypts with the key of the task and has the fields of its type |
+| For a hand-over to a group, the device holds the verified key of the leader that the roster names, so that it can judge the roster |
 | The event extends the history that this device verified before, or repeats it. An event sent again for a position already read is skipped, and a different event at the last verified position is a conflict: the state is kept as it was verified |
 
 The second set is the rules of the task. An event that breaks a rule is left out of the state, shown as rejected in the history of the task and written to the local log. The events after it are still read.
@@ -172,7 +174,7 @@ The result is the state shown in the interface:
 | Status | `created`, `assigned` after the first valid hand-over, `completed` after a valid `complete` |
 | Head | The position and the hash of the last verified event |
 
-A client lists a task only when its own account is a participant in the computed state.
+A client lists a task when its own account is a participant in the computed state. A task whose first event cannot be verified or decrypted on the device has no state: it is listed as damaged, with no content.
 
 ## What a client stores
 
