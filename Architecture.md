@@ -147,7 +147,7 @@ The client reads the address of the server from its configuration, and the serve
 | SQL written by hand | The server has 10 tables and a handful of queries | Prisma, whose SQLite adapter is tied to the driver without encryption; Drizzle; Kysely |
 | TypeScript run directly by Node 24 | Node removes the type annotations itself, so the server and the protocol package need no build | `tsx`, kept as the fallback; compiling with `tsc` |
 | WebSocket as a signal, HTTPS for content | The same code works in React Native and in a browser, and a missed signal loses nothing | Server-sent events, which are one-way; polling; pushing the content itself on the socket, which would make two delivery paths |
-| AsyncStorage for the cache and the local log | It works in Expo Go and in the browser with no configuration | `expo-sqlite`, which on the web needs WebAssembly and special response headers; the file system module, which has no web version |
+| AsyncStorage for the inbox and the local log | It works in Expo Go and in the browser with no configuration | `expo-sqlite`, which on the web needs WebAssembly and special response headers; the file system module, which has no web version |
 
 ## When something fails
 
