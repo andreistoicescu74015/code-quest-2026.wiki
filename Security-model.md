@@ -182,7 +182,7 @@ Two kinds of failure are treated differently:
 - An event that is intact but breaks a rule is not applied. It is shown as rejected and recorded in the local log, and the events after it are still read.
 - An event whose signature, link or decryption fails means the history was damaged or forged from that point. The device shows the state before that event, marks the task as damaged, and reads nothing after it.
 
-A device shows a task, and lets its user write to it, only when the first event verifies and decrypts with the unwrapped key and the account of the device is a participant in the computed state.
+A device shows the content of a task, and lets its user write to it, only when the first event verifies and decrypts with the unwrapped key and the account of the device is a participant in the computed state. A task that the device was given and cannot read is listed as damaged, with no content.
 
 A device remembers the hash of the last event it verified for each task and accepts only events that extend it. Whatever the server sends later for positions the device has already read is skipped, so a server that sends an older history again cannot take back a verified event, such as a completion. If the server presents a different event at the last verified position, the device keeps what it had, marks the task as being in conflict and writes nothing more to it. The task screen shows the position and the first 8 hexadecimal digits of that hash, so two participants can compare what they see.
 
