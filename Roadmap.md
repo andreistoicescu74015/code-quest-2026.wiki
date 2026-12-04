@@ -45,7 +45,7 @@ The rules that decide the order:
 | 9 | Database at rest, shown | P2 | A1 | 15 min | With the server stopped, a copy of the database file cannot be opened without the passphrase and contains no known user name. The same file opens with the passphrase | Planned |
 | 10 | Group hierarchy and subtasks | P2 | B1, B2 | 60 min | Members of a group have ranks. The leader of a group splits a task into smaller tasks for members, and the task completes when all of them are completed | Planned |
 | 11 | AI agent | P2 | A2 | 60 min | An account of kind `agent`, run from the command line, receives a task, produces its result and completes it. The other participants are informed as for a person | Planned |
-| 12 | Extras | P2 | B3, F18, F19 | | Fingerprints are confirmed by scanning a QR code. The last synchronized tasks are shown without the server. The application is tried in Expo Go on iOS | Planned |
+| 12 | Extras | P2 | B3, F18, F19, F25 | | Fingerprints are confirmed by scanning a QR code. The last synchronized tasks are shown without the server. The user switches the interface between Romanian and English. The application is tried in Expo Go on iOS | Planned |
 
 ## The demo
 
@@ -73,6 +73,7 @@ These cost nothing at the start and keep a P2 slice from needing a rewrite.
 | A group roster stores a role for each member | B1 |
 | A task is a list of events, so a new kind of event is an addition and not a change | B2, and editing a task |
 | Nothing in the client is specific to Android | B3 |
+| Every text shown to the user comes from one table of strings, in Romanian and in English | The choice of language (F25) |
 
 ## What only the phone can confirm
 
