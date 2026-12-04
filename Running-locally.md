@@ -68,7 +68,9 @@ The first screen of the client opens the self-test. Run it on every device befor
 |---------|----------------|
 | Cryptography | The primitives give the answers published in RFC 7748, RFC 8032, RFC 5869 and RFC 9180 and the same answer as OpenSSL for AES-256-GCM. Random bytes come from the secure generator: the check runs with `Math.random` replaced by a function that fails, so a hidden fallback cannot pass |
 | Keeping keys | A value written to the storage of the device can be read back. On the phone, a second run after closing and reopening Expo Go shows that the value survived |
-| Network | The server answers `/health`, and a WebSocket to it stays open for 5 minutes |
+| Network | The server answers `/health`, and a WebSocket to it stays open for 5 minutes. The WebSocket check needs an account that is logged in, because the server closes a channel that does not present a session within 5 seconds |
+
+Notifications are checked from the inbox of an account, the screen named `Noutăți`: the button `Trimite o notificare de probă` raises a test notification. On the phone the application asks for the permission to show notifications when an account is opened, and Android grants it to Expo Go as a whole. In a browser the same screen has a button that asks for the permission, because a browser accepts the question only from a press.
 
 ## Run an attack
 

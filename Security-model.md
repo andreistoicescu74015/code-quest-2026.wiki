@@ -201,7 +201,7 @@ Each device keeps a log of what its user did and of every check that failed: a s
 
 ## Limits
 
-- The server learns who works with whom and when, the shape of every chain, and when a task was completed.
+- The server learns who works with whom and when, the shape of every chain, and when a task was completed. Through the real-time channel, which is a standing connection, it also sees when an account has the application open.
 - The first search for a user name trusts the server, until the two users compare fingerprints. The first time a device sees a group, it trusts the server to show the latest roster and not an older one that the leader also signed.
 - A participant can copy a task out of the application. Encryption decides who can read a task, not what a reader does with it.
 - A client that ignores the rules can write an event that breaks them. Honest clients reject the event, but the accounts it names as recipients still receive the task key. They are drawn on the card, marked as rejected.

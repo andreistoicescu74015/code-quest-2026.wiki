@@ -148,19 +148,21 @@ GET /v1/sync?cursor=1041
 
 For a task the account was already given, the answer holds the events after the cursor. For a task the account was given after the cursor, the answer holds the wrapped key and the whole history of the task from event 0, because the new participant needs it to verify the chain. A cursor of 0 returns everything the account was given. The answer always carries the newest cursor, also when nothing is new.
 
-The first synchronization of an account on a device sets a baseline: it raises no notice. After that, a client raises a notice for an event that arrived above its previous cursor and was written by someone else.
+The first synchronization of an account on a device sets a baseline: it raises no notice. After that, a client raises a notice for an event that is newer than the last one it looked at for notices and was written by someone else, in two cases: the event gives a task to this account, or it completes a task in which this account participates. The position of the last event looked at is kept on the device, so a notice is raised once, also when the application was closed in between.
 
 ## Real-time channel
 
-The client opens a WebSocket to `/v1/ws` and sends `{"type": "auth", "token": "..."}` as its first message. The server closes a connection that does not authenticate within 5 seconds.
+The client opens a WebSocket to `/v1/ws` and sends `{"type": "auth", "token": "..."}` as its first message. When the token belongs to an open session, the server answers `{"type": "ready"}`. It closes the connection with code 4401 when the first message is anything else or the token has no open session, and with code 4408 when 5 seconds pass without a first message.
 
-After that the server sends one small message whenever an event is stored for a task the account was given:
+After `ready` the server sends one small message whenever an event is stored for a task the account was given. The author of the event receives it too:
 
 ```json
 { "type": "changed", "cursor": 1057 }
 ```
 
-The message carries no task data. The client answers it by calling `/v1/sync`, so the WebSocket is only a signal and a client that missed it loses nothing: it synchronizes again when it reconnects and when the application returns to the foreground. The server sends a ping every 25 seconds and drops a connection that does not answer. A client that loses the connection reconnects after 1 second, then waits longer after each failure, up to 15 seconds.
+`cursor` is the `changeId` of the stored event. The message carries no task data. The client answers it by calling `/v1/sync`, so the WebSocket is only a signal and a client that missed it loses nothing: it synchronizes again when it reconnects and when the application returns to the foreground.
+
+The server reads nothing after the first message and refuses a message longer than 1 KB. It sends a ping every 25 seconds and drops a connection that does not answer. At the same moment it closes, with code 4401, a connection whose session has ended through logout or expiry. A client that loses the connection reconnects after 1 second, then waits twice as long after each failure, up to 15 seconds. This includes code 4408, which a phone can meet when it is busy verifying signatures at the moment the socket opens. After code 4401 the client does not reconnect, because the session is over.
 
 The same code opens the WebSocket on the phone and in the browser. A browser cannot add headers to a WebSocket request, which is why the token travels in the first message and not in a header or in the address.
 

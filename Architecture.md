@@ -75,7 +75,7 @@ Three small files have one version for the phone and one for the browser, and th
 
 The client decides the rules of a task. The server cannot read a hand-over, so it cannot count delegations. Each client computes the state of a task from its events and rejects an event that breaks a rule, whoever wrote it.
 
-The cryptography runs as JavaScript, so on a phone verifying signatures is the slow part of reading a task. The client verifies a task when it is first needed and remembers the result by task and position, so an event is verified once.
+The cryptography runs as JavaScript, so on a phone verifying signatures is the slow part of reading a task. While the application runs, the client keeps the state it computed for each task. A synchronization brings only the events after the cursor, and they are read as the continuation of that state, so an event is verified once. When the application starts, and when the user reloads the list, the whole history of every task is fetched and verified again, which is also how a history that was changed on the server comes to light.
 
 Everything the client stores is kept apart for each account, which is what lets several accounts use one phone in turn and several tabs of one browser hold different accounts.
 

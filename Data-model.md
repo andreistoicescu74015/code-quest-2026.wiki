@@ -173,7 +173,7 @@ Everything a client stores belongs to one account: the name of every stored entr
 | Known accounts | For each user name, the account id seen first and its key bundle, and whether the fingerprint was confirmed | Same |
 | Known groups | For each group, the highest roster version seen | Same |
 | Tasks | The envelopes and the wrapped keys as they came from the server, still encrypted; the head of each task; the synchronization cursor | Same |
-| Inbox | One entry for each task received and each completion: the task id, the position of the event, its kind, who wrote it, when, and a read mark. The title is decrypted when the entry is shown | Same |
+| Inbox | One entry for each task received and each completion: the task id, the position of the event, its kind, who wrote it, when, and a read mark. The title is decrypted when the entry is shown. Next to the entries, the position of the last event that was looked at for notices, so that an event raises its notice once. The newest 100 entries are kept | Same |
 | Local log | The actions of the user and every failed check, as a plain list | Same |
 
 Decrypted task content is kept in memory only. The cache and the log keep their most recent entries and drop the oldest, because the storage of a phone application is limited to a few megabytes.
