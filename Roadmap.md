@@ -34,10 +34,10 @@ The rules that decide the order:
 
 | # | Slice | Priority | Criteria | Time box | Done when | Status |
 |---|-------|----------|----------|---------:|-----------|--------|
-| 0 | Foundations | P0 | C1 | 40 min | The workspace installs with one command. The server answers `/health` from an encrypted database. The application opens in Expo Go and in the browser, and its self-test screen passes the rows marked for slice 0 in [what only the phone can confirm](#what-only-the-phone-can-confirm) | In progress: built, and passing in the browser. The run on the phone is next |
-| 1 | Accounts | P0 | C2, C4, C11 | 45 min | One user registers on the phone and another in the browser. Each logs out and in again. A second account on the same phone works. A wrong password is refused, and so is a login from a device that does not hold the account's keys. Each user finds the other by name and sees the fingerprint | In progress: built, and passing in the browser. The run on the phone is next |
-| 2 | Tasks | P0 | C1, C2, C6, C11 | 45 min | A user creates a task with a title, a description and a deadline, and finds it again after restarting the application. The row in the database is ciphertext. A stored event with one changed byte makes the client mark the task as damaged | In progress: built, and passing in the browser with its three attacks. The run on the phone is next. The client reads everything from the server at each start and keeps no copy of its own yet |
-| 3 | Hand-over to an account | P0 | C7 | 35 min | The example from the brief works: X assigns to Y, Y delegates to Z and to T. A fourth delegation is refused and the application says why. A delegation to a participant is refused. Two hand-overs sent at the same moment end in one order on every client | In progress: built, and passing in the browser on five devices, with the modified client. The run on the phone is next. The chain is shown as text until slice 5 draws it |
+| 0 | Foundations | P0 | C1 | 40 min | The workspace installs with one command. The server answers `/health` from an encrypted database. The application opens in Expo Go and in the browser, and its self-test screen passes the rows marked for slice 0 in [what only the phone can confirm](#what-only-the-phone-can-confirm) | Done. On the phone (Android, API level 36) and in the browser, no check of the self-test fails |
+| 1 | Accounts | P0 | C2, C4, C11 | 45 min | One user registers on the phone and another in the browser. Each logs out and in again. A second account on the same phone works. A wrong password is refused, and so is a login from a device that does not hold the account's keys. Each user finds the other by name and sees the fingerprint | Built, and passing in the browser. Running the same steps on the phone is still to do |
+| 2 | Tasks | P0 | C1, C2, C6, C11 | 45 min | A user creates a task with a title, a description and a deadline, and finds it again after restarting the application. The row in the database is ciphertext. A stored event with one changed byte makes the client mark the task as damaged | Built, and passing in the browser with its three attacks. Running the same steps on the phone is still to do. The client reads everything from the server at each start and keeps no copy of its own yet |
+| 3 | Hand-over to an account | P0 | C7 | 35 min | The example from the brief works: X assigns to Y, Y delegates to Z and to T. A fourth delegation is refused and the application says why. A delegation to a participant is refused. Two hand-overs sent at the same moment end in one order on every client | Built, and passing in the browser on five devices, with the modified client. Running the same steps on the phone is still to do. The chain is shown as text until slice 5 draws it |
 | 4 | Completion and notices | P1 | C9, C3 | 40 min | A participant completes a task. Every other participant whose application is open sees a banner, a notification and an inbox entry within seconds, without refreshing. A participant who was offline finds the inbox entry at the next start. An account is also told when it receives a task | Planned |
 | 5 | Chain on the card | P1 | C8 | 45 min | The task screen shows the chain as a tree above the card: who gave the task to whom and when, who holds it now, and how many of the 3 delegations are used. The card in the list shows the chain as a strip of nodes. Both read correctly for the example from the brief | Planned |
 | 6 | Logs | P1 | C10 | 25 min | The server records every authentication attempt and every change. The script that verifies the audit chain passes, and fails after one row is edited by hand. The log screen on the phone lists the user's actions and the events the client rejected | Planned |
@@ -107,3 +107,15 @@ The design rests on a few facts about Expo Go and about the network that documen
 | The phone resolves the public host name of the server to the hotspot address | 0 | A lookup of the name from the phone, as soon as the name exists | Plain HTTP inside the hotspot network |
 | A notification raised by the application appears on screen | 4 | One test notification | The banner inside the application and the inbox carry the notice alone |
 | Android accepts the certificate of the server | 8 | Opening `/health` over HTTPS from the phone | Plain HTTP inside the hotspot network, with the end-to-end encryption and the signatures unchanged |
+
+The self-test was run on the phone of the demo (Android, API level 36) on 4 December 2026, and none of its checks failed. The cryptography runs there as JavaScript, and these are the times it measured, next to the same code in a browser on the laptop:
+
+| Operation | Phone | Browser on the laptop |
+|-----------|------:|----------------------:|
+| Making a new pair of keys | 7 ms | under 1 ms |
+| Signing | 15 ms | under 1 ms |
+| Verifying a signature | 32 ms | 1 ms |
+| Wrapping a task key for a recipient | 39 ms | 1 ms |
+| Unwrapping it | 38 ms | 1 ms |
+
+At these times, verifying a task with all its 6 possible valid events takes about 0.2 seconds on the phone.
