@@ -90,7 +90,7 @@ The server is one Node process and one database file.
 | Database module | The only place that runs SQL. It opens the encrypted file with a key derived from a passphrase that is given when the server starts, and stops with a clear error when the passphrase is wrong |
 | Real-time hub | Keeps the open WebSocket of each account and sends a signal when an event is stored for a task that account can read |
 | Audit log | Records every authentication attempt and every request that changes data, with its outcome. The entry is written when the answer is ready, so a client that hangs up before reading the answer is recorded all the same |
-| Protection | A limit on requests per address and per account, security headers, and an allowed list of origins for the browser client |
+| Protection | A limit on requests per address and per session, security headers, and a list of the origins that the browser client may come from, used for cross-origin requests and for the real-time channel alike |
 
 What the server checks about a task is structural: who is asking, whether the signature is valid, whether the event continues the stored chain, and whether the wrapped keys match the recipients that the author signed. [API](API) lists these checks.
 
@@ -121,13 +121,13 @@ A participant is informed in three ways, from the most reliable to the least: an
 
 At the demo the server runs on a laptop, and the phone joins the Wi-Fi hotspot of that laptop, where the laptop has the address `192.168.137.1`.
 
-- The server listens for HTTPS and WebSocket connections on one port, with TLS 1.3 as the lowest accepted version.
+- The server listens for HTTPS and WebSocket connections on one port, 3443, and accepts TLS 1.3 and nothing below it.
 - Its certificate comes from Let's Encrypt, for a host name at DuckDNS, a free dynamic DNS service, whose record points to the hotspot address of the laptop. The certificate is obtained with the DNS challenge of the ACME protocol, because the address is private and cannot be reached from the internet. Expo Go accepts only the certificate authorities built into Android, so a self-signed certificate, or one from a private authority installed on the phone, would be refused.
 - The phone has to resolve that host name, and the lookup goes out through the laptop's own internet connection. The traffic itself stays inside the hotspot network.
-- The browser client is opened from `http://localhost:8081` on the laptop and calls the same server. The server answers cross-origin requests from that origin only, and accepts WebSocket connections only from the origins it knows.
+- The browser client is opened from `http://localhost:8081` on the laptop and calls the same server. That address is its origin: the scheme, host and port that a page was loaded from. A page of any other site, open in the same browser, can try to call the server too, so the server keeps one list of the origins it serves, the setting `CQ_WEB_ORIGINS`. It lets a browser read its answers only on pages of these origins. It opens the real-time channel for these origins, for its own address, which is the origin that the application on the phone sends, and for a client that names no origin because it is not a browser. A WebSocket request from any other origin is refused with 403.
 - TLS ends in the server process itself. No tunnel or proxy of a third party sits between the phone and the server.
 
-The client reads the address of the server from its configuration, and the server starts its TLS listener when it finds the certificate files. Until the certificate step in the [Roadmap](Roadmap) is done, and whenever the host name cannot be resolved, the server is reached over plain HTTP inside the hotspot network. In that mode the session token and the authentication key cross the hotspot network unprotected by TLS, and someone on that network could read the directory data or alter an answer to an account search. Task content is protected in the same way in both modes: it is encrypted and signed before it leaves the device, so a stolen session token can fetch only ciphertext and cannot write an event in anyone's name.
+The client reads the address of the server from its configuration, and the server speaks TLS when it is started with the two files of the certificate ([Running locally](Running-locally#serve-over-https) gives the settings). Started without them, as on a development machine or when the host name cannot be resolved, the server is reached over plain HTTP inside the hotspot network, on port 3000. In that mode the session token and the authentication key cross the hotspot network unprotected by TLS, and someone on that network could read the directory data or alter an answer to an account search. Task content is protected in the same way in both modes: it is encrypted and signed before it leaves the device, so a stolen session token can fetch only ciphertext and cannot write an event in anyone's name.
 
 ## Choices
 

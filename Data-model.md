@@ -8,6 +8,7 @@ The data falls into two classes. Directory data is what the server has to read i
 
 ```mermaid
 erDiagram
+    ACCOUNT ||--o| ACCOUNT_CLOSING : "is closed by"
     ACCOUNT ||--o{ SESSION : "logs in"
     ACCOUNT ||--o{ GROUP_MEMBER : "belongs to"
     GROUP ||--|{ GROUP_MEMBER : "has"
@@ -37,6 +38,16 @@ Byte values are stored as blobs. Times are integers, in milliseconds since 1 Jan
 | created_at | integer | |
 
 The server holds no private key of an account, in any form. No route changes an account after registration.
+
+### account_closing
+
+| Column | Type | Meaning |
+|--------|------|---------|
+| account_id | text, primary key | The account that was closed. It refers to `account.id` |
+| closed_at | integer | The time written in the closing statement, by the clock of the device that signed it |
+| sig | bytes (64) | The account's signature of the closing statement, which covers the account id and that time |
+
+A row exists only for a closed account, and no route removes one. Closing leaves the row in `account` as it is, with its public keys and its user name: the events that the account signed are still verified with those keys, and the name stays taken. The server hands out `closed_at` and `sig` with the account, so that a client can check that the account itself signed the closing. [Security model](Security-model#closing-an-account) gives the reasons.
 
 ### session
 

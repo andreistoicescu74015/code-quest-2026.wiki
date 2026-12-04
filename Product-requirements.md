@@ -104,7 +104,7 @@ The priority says when a requirement is built: P0 first, then P1, then P2. [Road
 | F22 | The leader of a group splits a task into smaller tasks for its members, and the task completes when all of them are completed. The split and the completion of each smaller task are events of the same task, so every participant's device computes the completion by itself | B2 | P2 |
 | F23 | An AI agent with its own account receives a task, carries it out and returns the result in the note of the completion. The agent reaches its model through one small interface, so the model can be a hosted one or one that runs on the company's own machine, and the agent's profile says which | A2 | P2 |
 | F24 | The application runs on iOS | B3 | P2 |
-| F25 | A user chooses the language of the interface, Romanian or English | C1 | P2 |
+| F25 | A user chooses the language of the interface. Left out: the interface is in English only | C1 | P2 |
 | F26 | The key of a task is wrapped with a hybrid of X25519 and ML-KEM-768, so that tasks stored today stay confidential against someone who copies them now and has a quantum computer later | A3 | P2 |
 
 ## Other requirements
@@ -117,7 +117,7 @@ The priority says when a requirement is built: P0 first, then P1, then P2. [Road
 | N4 | The client and the server talk over TLS | C3, C5 |
 | N5 | A change made on one client reaches the other connected clients without a manual refresh | C3 |
 | N6 | The same code runs in Expo Go on an Android phone and in a desktop browser | C1 |
-| N7 | Every text of the interface comes from one table of strings, written in Romanian and in English. Romanian is shown until the choice in F25 is built | C1 |
+| N7 | Every text of the interface comes from one table of strings, written in English. A choice of language (F25) is left out | C1 |
 | N8 | Every implemented feature can be shown with one phone and one laptop | C12 |
 
 ## How each criterion is met
