@@ -89,7 +89,7 @@ The server is one Node process and one database file.
 | Validation and documentation | The schemas validate every request, and the OpenAPI document served at `/docs` is generated from them |
 | Database module | The only place that runs SQL. It opens the encrypted file with a key derived from a passphrase that is given when the server starts, and stops with a clear error when the passphrase is wrong |
 | Real-time hub | Keeps the open WebSocket of each account and sends a signal when an event is stored for a task that account can read |
-| Audit log | Records every authentication attempt and every request that changes data, after the request ends, with its outcome |
+| Audit log | Records every authentication attempt and every request that changes data, with its outcome. The entry is written when the answer is ready, so a client that hangs up before reading the answer is recorded all the same |
 | Protection | A limit on requests per address and per account, security headers, and an allowed list of origins for the browser client |
 
 What the server checks about a task is structural: who is asking, whether the signature is valid, whether the event continues the stored chain, and whether the wrapped keys match the recipients that the author signed. [API](API) lists these checks.

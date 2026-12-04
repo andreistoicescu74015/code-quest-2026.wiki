@@ -82,6 +82,7 @@ Notifications are checked from the inbox of an account, the screen named `Noută
 | `node scripts/attack.ts read-tasks` | Prints everything the database holds about tasks | Nothing changes. The output is who wrote each event, who it gave the task to, and a body that is ciphertext | |
 | `node scripts/attack.ts flip-byte` | Changes one byte of the newest stored event | The task is marked as damaged: the signature of the event no longer verifies | `restore-byte` |
 | `node scripts/attack.ts forge-event` | Adds an event to the newest task in the name of its creator | The task is marked as damaged from that event, and the state before it is shown | `remove-forged` |
+| `node scripts/attack.ts edit-audit` | Changes the outcome of the newest refused login in the audit log to `ok`, as someone with the database but without the key of the log would | Nothing changes on a client. `node scripts/audit.ts verify` names the entry | `restore-audit` |
 
 A second script plays a client that was modified to break the rules of a task. It needs no passphrase, because it talks to the server through the API like any client, with keys of its own:
 
@@ -92,6 +93,17 @@ node scripts/rogue-client.ts ana
 It creates a task, assigns it to the account named on the command line, uses the 3 delegations, and then delegates a fourth time. The server stores that event, because it cannot read it, and the named account sees it in the task marked as rejected. Then it sends a hand-over with a wrapped key for an account that its signed event does not name, and prints the refusal of the server, 422 `grant_mismatch`.
 
 [Roadmap](Roadmap#attacks-shown) lists all the attacks of the demo and the slice that adds each one.
+
+## Read the audit log
+
+`apps/server/scripts/audit.ts` reads the audit log of the server. Like the attack script, it needs the passphrase in `CQ_DB_PASSPHRASE` and can run while the server is running. From `apps/server`:
+
+| Command | What it prints |
+|---------|----------------|
+| `node scripts/audit.ts` | One line for each entry: its number, the time, the action, the outcome, the user name of the account that acted, the id of the task or account concerned, and the address the request came from |
+| `node scripts/audit.ts verify` | When the chain is intact, the number of entries and the last keyed hash. Otherwise the first entry that does not verify and why: its fields were changed, or an entry before it is missing. The exit code is then 1 |
+
+The number of entries and the last hash are worth noting somewhere outside the server: a log that was cut short at its end still verifies, and only these two values show it.
 
 ## Tests
 
