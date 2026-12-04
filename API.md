@@ -4,11 +4,11 @@ This page answers one question: which routes does the server offer, what does ea
 
 ## Conventions
 
-- Every route is under `/v1` and exchanges JSON over HTTPS. A server started without a certificate, as on a development machine, serves the same routes over plain HTTP.
+- Every route of the application is under `/v1` and exchanges JSON over HTTPS. Two more are outside it: `/health`, and the documentation at `/docs`. A server started without a certificate, as on a development machine, serves the same routes over plain HTTP.
 - Byte values are strings in base64url without padding. Times are integers, in milliseconds since 1 January 1970 UTC.
 - A request that needs an account carries `Authorization: Bearer <token>`. The token comes from registration or login.
 - A refused request has an HTTP status and a body of the form `{"error": {"code": "stale_head", "message": "..."}}`. The client decides what to do from `code`, and shows its own text.
-- The server validates every request against a schema and refuses unknown fields.
+- The server validates every body, path and query that a route takes against a schema, and refuses unknown fields in them.
 - The server generates an OpenAPI description of these routes from the same schemas and serves it, with a page to browse it, at `/docs`.
 
 ## Routes
@@ -27,8 +27,8 @@ This page answers one question: which routes does the server offer, what does ea
 | `POST /v1/groups` | Create a group from a signed roster | 201 | 401, 403 `not_leader`, 409 `group_exists`, 422 `invalid_signature`, 422 `unknown_member`, 422 `closed_member` |
 | `GET /v1/groups` | All groups with their rosters, and the key bundles of the accounts they name | 200 | 401 |
 | `PUT /v1/groups/{id}/roster` | Replace the roster with its next version | 200 | 401, 403 `not_leader`, 404, 409 `stale_version`, 422 `invalid_signature`, 422 `unknown_member`, 422 `closed_member` |
-| `POST /v1/tasks` | Create a task from its first event | 201 | 401, 403 `not_author`, 409 `task_exists`, 422 `invalid_signature`, 422 `grant_mismatch`, 422 `recipient_closed` |
-| `POST /v1/tasks/{id}/events` | Append an event, with the wrapped keys it brings | 201 | 401, 403 `not_author`, 403 `not_reader`, 404, 409 `stale_head`, 409 `task_full`, 422 `invalid_signature`, 422 `grant_mismatch`, 422 `recipient_closed` |
+| `POST /v1/tasks` | Create a task from its first event | 201, or 200 when the same event is already stored | 401, 403 `not_author`, 409 `task_exists`, 409 `stale_head`, 422 `invalid_signature`, 422 `grant_mismatch`, 422 `recipient_closed` |
+| `POST /v1/tasks/{id}/events` | Append an event, with the wrapped keys it brings | 201, or 200 when the same event is already stored | 401, 403 `not_author`, 403 `not_reader`, 404, 409 `stale_head`, 422 `invalid_signature`, 422 `grant_mismatch`, 422 `recipient_closed` |
 | `GET /v1/sync?cursor=` | Everything new for the account since a cursor | 200 | 401 |
 | `GET /v1/ws` | The real-time channel, a WebSocket | 101 | |
 | `GET /health` | Says that the server and its database answer | 200 | 503 `database_unavailable` |
@@ -168,7 +168,7 @@ Before it stores an event the server checks, without reading the body, that:
 3. `seq` and `prev` continue the stored chain exactly: `seq` is the stored `head_seq` plus one and `prev` is the stored `head_hash`,
 4. the grants match the signed recipients: there is one grant for each recipient that holds none yet, and no grant for any other account,
 5. no recipient is a closed account,
-6. the task has fewer than 64 events.
+6. the task has fewer than 64 events. The schema of an event allows `seq` up to 63, so an event for a full task is refused with 422 `invalid_input`.
 
 A client that did not receive the answer can send the same event again. The server recognizes an event it already stored by its position and hash, answers 200 and stores nothing. This holds for the first event too: `task_exists` is returned only when a different first event is stored under that id.
 
