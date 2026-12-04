@@ -1,6 +1,6 @@
 # Requirements
 
-The organizers handed out the brief for the Software Development section when the event started, on 4 December 2026. The brief is in Romanian; this page restates it in English and adds what the mentors clarified and which bonuses were announced during the event. Other pages cite the scored criteria as C1 to C12, the bonus items in the brief as B1 to B3 and the bonuses announced during the event as A1 onward.
+This page answers one question: what does the brief ask for, and how is each item scored? The organizers handed out the brief for the Software Development section when the event started, on 4 December 2026. The brief is in Romanian; this page restates it in English and adds what the mentors clarified and which bonuses were announced during the event. Other pages cite the scored criteria as C1 to C12, the bonus items in the brief as B1 to B3 and the bonuses announced during the event as A1 onward.
 
 ## What the brief asks for
 
