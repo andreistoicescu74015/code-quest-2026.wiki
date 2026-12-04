@@ -14,24 +14,24 @@ flowchart LR
         api["API<br/>Fastify on Node"]
         db[("Database<br/>one encrypted SQLite file")]
     end
-    phone -- "HTTPS and WebSocket over TLS 1.3" --> api
-    browser -- "HTTPS and WebSocket over TLS 1.3" --> api
+    phone -- "HTTPS and WebSocket, over TLS 1.3 with a certificate" --> api
+    browser -- "HTTPS and WebSocket, over TLS 1.3 with a certificate" --> api
     api --> db
 ```
 
 | Part | Folder | Built with | Role |
 |------|--------|------------|------|
 | Client | `apps/mobile` | React Native 0.88 with Expo SDK 58, Expo Router, TypeScript | The screens, the local storage and the synchronization. It runs in Expo Go, the app that loads a React Native project on a phone without a native build, and, through react-native-web, in a desktop browser |
-| Protocol package | `packages/protocol` | TypeScript, `@noble/curves`, `@noble/hashes`, `@noble/ciphers`, `hpke` with `@panva/hpke-noble`, `zod` | Everything the other parts have to agree on: the shapes of requests, the encryption and the signatures, and the rules of a task |
+| Protocol package | `packages/protocol` | TypeScript, `@noble/curves`, `@noble/hashes`, `@noble/ciphers`, `hpke` with `@panva/hpke-noble`, which brings `@noble/post-quantum` for ML-KEM-768, and `zod` | Everything the other parts have to agree on: the shapes of requests, the encryption and the signatures, and the rules of a task |
 | Server | `apps/server` | Node 24, Fastify 5, SQLite through `better-sqlite3-multiple-ciphers` | Accounts, public keys and groups, storing and forwarding encrypted events, the audit log |
 
-The line that matters in the diagram is the one between the two boxes. Task content exists in readable form only to its left. The server holds ciphertext, and the keys that open it never reach it.
+The line that matters in the diagram is the one between the two boxes. Task content exists in readable form only to its left. The server holds ciphertext, and the keys that open it never reach it. At the event the phone reached the server over plain HTTP: [Network](#network) says why and what that exposes.
 
 The repository is one npm workspace. One `npm install` at the root serves every part, and the protocol package is used by the others as source, without a build step.
 
 ## Protocol package
 
-The same code encrypts a task on the phone and in the browser, and the same code verifies it. The server uses the package to check signatures and to validate requests. Because it is one package, a test that passes in Node covers every device.
+The same code encrypts a task on the phone and in the browser, and the same code verifies it. The server uses the package to check signatures and to validate requests. Because it is one package, the same code runs on every device. The tests run in Node, and each device runs the self-test, because its JavaScript engine could compute differently.
 
 Each module is one file in `packages/protocol/src`:
 
@@ -57,7 +57,7 @@ The package uses no feature of Node, of the browser or of React Native. Its one 
 | Store | Holds the tasks, the accounts they name and the inbox in memory. Screens redraw when it changes. Groups are read from the server each time a screen that shows them opens |
 | Synchronization | Calls the API, keeps the cursor in memory, listens on the WebSocket and connects again when the connection drops |
 | Protocol package | Verifies and decrypts what arrives, and encrypts and signs what leaves |
-| Storage | The private keys and the session token in the secure storage of the device. The inbox, the local log and what the device remembers about user names and groups in AsyncStorage. No task is stored: [Data model](Data-model#what-a-client-stores) has the list |
+| Storage | The private keys, the session token and the list of accounts on the device in its secure storage. The key bundle of the account, the inbox, the local log and what the device remembers about user names and groups in AsyncStorage. No task is stored: [Data model](Data-model#what-a-client-stores) has the list |
 
 Four small files in `apps/mobile/src/platform` have one version for the phone and one for the browser, and the bundler picks the right one: the key storage (Android Keystore through `expo-secure-store`, or the storage of the browser profile), the storage of the session token, the notifications (`expo-notifications`, or the Notification interface of the browser), and the file that sets up the random generator.
 
@@ -77,7 +77,7 @@ The server is one Node process and one database file.
 | Validation and documentation | The schemas validate every request, and the OpenAPI document served at `/docs` is generated from them |
 | Database module | Holds the tables and the queries. It opens the encrypted file with a key derived from a passphrase that is given when the server starts, and stops with a clear error when the passphrase is wrong |
 | Real-time hub | Keeps the open WebSocket of each account and sends a signal when an event is stored for a task that account was given |
-| Audit log | Records every authentication attempt and every request that changes data, with its outcome. The entry is written when the answer is ready, so a client that hangs up before reading the answer is recorded all the same |
+| Audit log | Records every registration, login, logout and closing, and every request that creates or changes a task or a group, with its outcome. The entry is written when the answer is ready, so a client that hangs up before reading the answer is recorded all the same |
 | Protection | A limit on requests per address and per account, security headers, and a list of the origins that the browser client may come from, used for cross-origin requests and for the real-time channel alike |
 
 What the server checks about a task is structural: who is asking, whether the signature is valid, whether the event continues the stored chain, and whether the wrapped keys match the recipients that the author signed. [API](API#tasks) lists these checks.
@@ -130,8 +130,8 @@ Started without a certificate, as on a development machine or when the host name
 
 | Choice | Reason | Considered instead |
 |--------|--------|--------------------|
-| One client for the phone and the browser | The phone runs the application in Expo Go, without a native build. The same code in a browser gives the demo its second and third user on one laptop | A second phone; a separate web application |
-| Cryptography in JavaScript, from `@noble` | Expo Go cannot load native modules that it does not already contain. One implementation runs on every part, so one set of tests covers them all. Earlier versions of its libraries for curves, hashes and ciphers were audited; the one for ML-KEM was not, which the tests answer with a comparison against OpenSSL | Native crypto modules, which need a native build; WebCrypto, which the JavaScript engine of the phone does not have; `expo-crypto`, which has AES-GCM, SHA-2 and random bytes but no curves and no HKDF |
+| One client for the phone and the browser | The phone runs the application in Expo Go, without a native build. The same code in a browser gives the demo its second, third and fourth user on one laptop | A second phone; a separate web application |
+| Cryptography in JavaScript, from `@noble` | Expo Go cannot load native modules that it does not already contain. One implementation runs on every part, so the tests in Node and the self-test on a device check the same code. Earlier versions of its libraries for curves, hashes and ciphers were audited; the one for ML-KEM was not, which the tests answer with a comparison against OpenSSL | Native crypto modules, which need a native build; WebCrypto, which the JavaScript engine of the phone does not have; `expo-crypto`, which has AES-GCM, SHA-2 and random bytes but no curves and no HKDF |
 | HPKE to wrap the task key | A published standard with test vectors, in place of a construction made for this project | A hand-built combination of X25519, HKDF and AES-GCM; RSA-OAEP, which needs 3072-bit keys for the same strength |
 | A hybrid KEM inside HPKE: X25519 with ML-KEM-768 | The server keeps every wrapped key for as long as its task exists, so a copy taken today could be opened by a quantum computer built later. With the hybrid, an attacker has to break both mechanisms, and the suite has a published test vector that the self-test opens on every device | X25519 alone, which HPKE defines in its RFC; ML-KEM alone, which would rest on an algorithm from 2024 and on code that is not audited yet |
 | Private keys that stay on one device | No password is involved in the encryption, so its strength does not depend on what a user chooses. Stretching a password properly is also out of reach in Expo Go: written in JavaScript, it would take minutes on a phone | Keys encrypted under a password and stored on the server, which would allow a second device but would make the password the weakest point |
@@ -154,7 +154,8 @@ Started without a certificate, as on a development machine or when the host name
 | A request is sent twice | An event that is already stored is recognized by its position and hash, and the second request succeeds without storing anything |
 | Two clients append to a task at the same time | The second is refused with `stale_head`, synchronizes, applies the rules again and sends its event again if it is still valid |
 | A client floods the server | The server answers 429 after the limit for that address or account |
-| The database file is copied or the disk is lost | The copy is encrypted and useless without the passphrase. A backup is a copy of the same file |
+| The database file is copied | The copy is encrypted and useless without the passphrase |
+| The disk is lost | Everything stored is lost: the server makes no backup. A copy of the file kept as a backup is encrypted like the file |
 
 ## Tests
 
