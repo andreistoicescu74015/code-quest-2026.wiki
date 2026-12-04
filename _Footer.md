@@ -1,0 +1,1 @@
+These pages describe the `main` branch of [code-quest-2026](https://github.com/andreistoicescu74015/code-quest-2026). Where a page and the code disagree, the code is right: correct the page and name the file that shows it.
