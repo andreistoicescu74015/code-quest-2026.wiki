@@ -152,6 +152,7 @@ The client reads the address of the server from its configuration, and the serve
 |---------|--------------|
 | The server restarts | The database is on disk, so nothing stored is lost. Clients reconnect the WebSocket and synchronize from their cursor |
 | A client loses the network | It keeps what it has, says in words that the server cannot be reached, and synchronizes when the network returns |
+| A call gets no answer | After 20 seconds the call counts as failed. Synchronizations run one after another, so without this limit one unanswered call would hold back every later one |
 | A request is sent twice | An event that is already stored is recognized by its position and hash, and the second request succeeds without storing anything |
 | Two clients append to a task at the same time | The second is refused with `stale_head`, synchronizes, applies the rules again and sends its event again if it is still valid |
 | A client floods the server | The server answers 429 after the limit for that address or account |

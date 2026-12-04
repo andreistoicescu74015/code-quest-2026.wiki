@@ -132,7 +132,7 @@ The first set is about integrity. If an event fails one of them, the history is 
 | The signature is valid for the key of `author`, and the id of `author` is the fingerprint of that key |
 | `prev` is the hash of the event before it |
 | The body decrypts with the key of the task and has the fields of its type |
-| The event extends the history that this device verified before, or repeats it |
+| The event extends the history that this device verified before, or repeats it. An event sent again for a position already read is skipped, and a different event at the last verified position is a conflict: the state is kept as it was verified |
 
 The second set is the rules of the task. An event that breaks a rule is left out of the state, shown as rejected in the history of the task and written to the local log. The events after it are still read.
 

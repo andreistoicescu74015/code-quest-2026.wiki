@@ -168,7 +168,9 @@ Two kinds of failure are treated differently:
 
 A device shows a task, and lets its user write to it, only when the first event verifies and decrypts with the unwrapped key and the account of the device is a participant in the computed state. This also covers a wrapped key made by someone who is not a participant: it opens nothing in the real history, so the task is not shown.
 
-A device remembers the hash of the last event it verified for each task and accepts only events that extend it. If the server later presents a different event at a position the device already holds, the device keeps what it had, records the conflict and warns its user. The task screen shows the position and the first 8 hexadecimal digits of that hash, so two participants can compare what they see.
+A device remembers the hash of the last event it verified for each task and accepts only events that extend it. Whatever the server sends later for positions the device has already read is skipped, so a server that sends an older history again cannot take back a verified event, such as a completion. If the server presents a different event at the last verified position, the device keeps what it had, marks the task as being in conflict and writes nothing more to it. The task screen shows the position and the first 8 hexadecimal digits of that hash, so two participants can compare what they see.
+
+This memory lasts while the application runs. The verified events are not kept on the device between starts yet, so at a start, and when the user reloads the list, the history comes from the server again and is verified from its first event.
 
 The server adds its own checks, which need no reading: an event must continue the stored chain exactly, which gives all participants the same order of events, and the wrapped keys must match the signed recipients.
 
