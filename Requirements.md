@@ -1,6 +1,6 @@
 # Requirements
 
-The organizers handed out the brief for the Software Development section when the event started, on 4 December 2026. The brief is in Romanian; this page restates it in English. Other pages cite the scored criteria as C1 to C12, the bonus items as B1 to B3 and the tasks added during the event as A1 onward.
+The organizers handed out the brief for the Software Development section when the event started, on 4 December 2026. The brief is in Romanian; this page restates it in English and adds what the mentors clarified and which bonuses were announced during the event. Other pages cite the scored criteria as C1 to C12, the bonus items in the brief as B1 to B3 and the bonuses announced during the event as A1 onward.
 
 ## What the brief asks for
 
@@ -29,7 +29,19 @@ The application carries company secrets, so it has to keep its data confidential
 | C12 | Final presentation and version control of the source code | 20 |
 | | Total | 100 |
 
-## Bonus items
+## Clarifications from the mentors
+
+The mentors answered these questions about the criteria during the event:
+
+- C1: "minimal API" does not prescribe a technology. The server can be written in any language and framework.
+- C7: the limit of 3 delegations applies to the task as a whole. All the delegations of a task are counted together, across every branch of its assignment chain. The first assignment, made by the creator of the task, is not one of the 3. In the example from C8, X assigning the task to Y does not count, and Y assigning it to Z and to T uses 2 of the 3.
+- AI agents: the scored criteria do not require agents in the application. An agent that carries out a task is a bonus, listed below as A2.
+
+## Points the brief leaves open
+
+The brief does not say what happens to a task assigned to a group (C7) or how the participants are informed that a task is completed (C9). I treat both as my choice to make.
+
+## Bonus items in the brief
 
 When two entries have the same score, the organizers compare them on the bonus items below, on how relevant the solution is and on how original its ideas are.
 
@@ -37,11 +49,14 @@ When two entries have the same score, the organizers compare them on the bonus i
 - B2: when a task is assigned to a group, the group leader can split it into smaller tasks and assign each one to a member. When all the smaller tasks are completed, the main task is completed automatically.
 - B3: the application runs on both Android and iOS.
 
-## Tasks added during the event
+## Bonuses announced during the event
 
-The brief lets the organizers add tasks while the event runs, each with its own points. This section lists the ones received so far.
+A bonus has no fixed number of points. It counts in the final evaluation on top of the scored criteria.
 
-- A1: encryption of the database at rest. Everything the application has stored stays encrypted on disk, so that a copy of the database taken while the application is not running cannot be read. This earns bonus points on top of the criteria above, apart from the end-to-end encryption in C11. The number of points is not known yet.
+- A1: encryption of the database at rest. Everything the server has stored stays encrypted on disk, so that a copy of the database taken while the application is not running cannot be read. This entry covers the database on the server, not the storage on the phone. It is separate from the end-to-end encryption in C11.
+- A2: an AI agent that carries out a task, meaning an agent that receives a task and actually executes it.
+
+Work outside the scored criteria counts the same way. A feature that makes the application better, even though no criterion asks for it, is taken into account in the final evaluation as a bonus.
 
 ## Rules of the event
 
@@ -50,4 +65,10 @@ The brief lets the organizers add tasks while the event runs, each with its own 
 - The deliverable is one GitHub repository that holds all the software components of the application.
 - The work is shown in a PowerPoint presentation about the software components and a demo of every implemented feature. The presentation has to fit in 10 to 15 minutes.
 - The brief recommends keeping the use of AI tools to a minimum, in an assistive role (AI-assisted) and not as the implementer of the whole solution (AI-executed). It says that not respecting this can lead to some implementations being invalidated.
-- The organizers can hand out new tasks during the event. Those are scored separately, and the ones received so far are listed above.
+- The organizers can hand out new tasks during the event. Those are scored separately.
+
+## Constraints of this entry
+
+- The mobile client is built for Android and runs in Expo Go, the app that loads a React Native project on a phone without a native build. Other platforms are not promised.
+- The server runs on my laptop, and the presentation and the demo are run from it.
+- The presentation is prepared within the 12 hours of the event.
