@@ -1,0 +1,179 @@
+# Data model
+
+This page lists what the server stores, what a client stores, and the format of the events that make up a task. [Security model](Security-model) explains the cryptography behind the fields named here, and [API](API) shows how the data travels.
+
+The data falls into two classes. Directory data is what the server has to read in order to work: accounts, public keys, groups, and which accounts were given which task. Task data is what the server only stores and forwards: the bodies of the events of a task, encrypted on the device of their author.
+
+## What the server stores
+
+```mermaid
+erDiagram
+    ACCOUNT ||--o{ SESSION : "logs in"
+    ACCOUNT ||--o{ GROUP_MEMBER : "belongs to"
+    GROUP ||--|{ GROUP_MEMBER : "has"
+    ACCOUNT ||--o{ TASK : "creates"
+    TASK ||--|{ TASK_EVENT : "has"
+    TASK ||--|{ TASK_GRANT : "is readable by"
+    ACCOUNT ||--o{ TASK_GRANT : "holds"
+    ACCOUNT ||--o{ TASK_EVENT : "signs"
+    ACCOUNT ||--o{ AUDIT_ENTRY : "acts in"
+```
+
+Byte values are stored as blobs. Times are integers, in milliseconds since 1 January 1970 UTC.
+
+### account
+
+| Column | Type | Meaning |
+|--------|------|---------|
+| id | text, primary key | The first 16 bytes of the SHA-256 hash of `sign_pub`, in base64url. The id of an account is the fingerprint of its signing key |
+| username | text, unique | The name used to log in and to find the account: 3 to 32 characters from `a-z`, `0-9`, `.`, `_` and `-` |
+| display_name | text | The name shown in the interface |
+| kind | text | `person` or `agent` |
+| sign_pub | bytes (32) | Ed25519 public key. It verifies the account's signatures |
+| box_pub | bytes (32) | X25519 public key. Task keys are wrapped for it |
+| keys_created_at | integer | The time written in the signed key bundle |
+| keys_sig | bytes (64) | Signature of the key bundle, which covers the user name, the display name, the kind and both public keys |
+| auth_salt, auth_hash | bytes | A salted scrypt hash of the authentication key that the client derives from the password. The password itself never reaches the server |
+| created_at | integer | |
+
+The server holds no private key of an account, in any form. No route changes an account after registration.
+
+### session
+
+| Column | Type | Meaning |
+|--------|------|---------|
+| token_hash | bytes (32), primary key | SHA-256 of the session token. The token itself is not stored |
+| account_id | text | |
+| created_at, expires_at | integer | |
+
+### group and group_member
+
+| Column | Type | Meaning |
+|--------|------|---------|
+| group.id | text, primary key | The first 16 bytes of the SHA-256 hash of the leader's id and a random salt, in base64url. Only the leader can sign a roster for this id |
+| group.leader_id | text | The account that signs the roster. It does not change |
+| group.version | integer | The version of the current roster. It grows by one with every change |
+| group.roster | text (JSON) | The signed roster: the salt, the name of the group and its members with their roles |
+| group.roster_sig | bytes (64) | The leader's signature of the roster |
+| group_member.group_id, account_id | text, primary key together | One row per member, copied from the roster so that the server can answer "which groups is this account in" |
+| group_member.role | text | `leader` or `member` |
+
+### task, task_event and task_grant
+
+| Column | Type | Meaning |
+|--------|------|---------|
+| task.id | text, primary key | 16 random bytes in base64url, chosen by the creator's device |
+| task.creator_id | text | |
+| task.head_seq | integer | The sequence number of the last event |
+| task.head_hash | bytes (32) | The hash of the last event. A new event is accepted only if it names this hash as its predecessor |
+| task_event.change_id | integer, primary key | A counter over all events of all tasks. Clients use it as their synchronization cursor |
+| task_event.task_id, seq | text, integer, unique together | The position of the event in its task, starting at 0 |
+| task_event.prev | bytes (32) | The hash of the previous event of the task, or 32 zero bytes for the first |
+| task_event.hash | bytes (32) | The hash of this event |
+| task_event.author_id | text | The account that signed the event |
+| task_event.created_at | integer | The time written and signed by the author |
+| task_event.received_at | integer | The time the server stored the event |
+| task_event.recipients | text (JSON) | The ids of the accounts that this event gives the task to, as signed by the author |
+| task_event.nonce | bytes (12) | The nonce of the encryption |
+| task_event.ciphertext | bytes | The encrypted body of the event. The server cannot read it |
+| task_event.sig | bytes (64) | The author's signature |
+| task_grant.task_id, account_id | text, primary key together | One row per account that was given the task |
+| task_grant.wrap | bytes (80) | The key of the task, wrapped with HPKE for this account's `box_pub` |
+| task_grant.change_id | integer | The event that brought the grant. Its author is the account that gave the task |
+
+### audit_entry
+
+| Column | Type | Meaning |
+|--------|------|---------|
+| id | integer, primary key | |
+| at | integer | |
+| account_id | text or null | Null when the request was not authenticated |
+| action | text | For example `auth.login`, `task.append`, `group.update` |
+| target | text or null | The id of the task, group or account concerned |
+| outcome | text | `ok`, or the error code of the refusal |
+| ip | text | The address the request came from |
+| prev_mac, mac | bytes (32) | Each entry carries a keyed hash of its own fields and of the previous entry's `mac`, so a changed or removed entry breaks the chain |
+
+## Events
+
+A task is the ordered list of its events. An event travels and is stored as an envelope that the server can read, around a body that it cannot.
+
+### Envelope
+
+| Field | Meaning |
+|-------|---------|
+| taskId | The task |
+| seq | 0 for the creation, then 1, 2 and so on |
+| prev | The hash of the previous event |
+| author | The id of the account that wrote the event |
+| createdAt | The author's clock |
+| recipients | The ids of the accounts that the event gives the task to, sorted. The creator alone for the creation, the receiving accounts for a hand-over, empty for a completion |
+| nonce, ciphertext | The body, encrypted with the key of the task |
+| sig | The author's signature over all the fields above |
+
+### Body
+
+The body is a JSON object, encrypted. Its `type` field is one of:
+
+| Type | Fields | Written by |
+|------|--------|------------|
+| `create` | `title`, `description`, `deadline` | The creator, as event 0 |
+| `handover` | `target`: either an account id, or a group id together with the signed roster the author used | A participant |
+| `complete` | `note`: an optional text | A participant |
+
+## The state of a task
+
+No one stores the state of a task. Every client computes it by reading the events in order. Each event passes two sets of checks.
+
+The first set is about integrity. If an event fails one of them, the history is damaged or forged from that point: the client shows the state before that event, marks the task as damaged, and reads nothing after it.
+
+| Integrity check |
+|-----------------|
+| The signature is valid for the key of `author`, and the id of `author` is the fingerprint of that key |
+| `prev` is the hash of the event before it |
+| The body decrypts with the key of the task and has the fields of its type |
+| The event extends the history that this device verified before, or repeats it |
+
+The second set is the rules of the task. An event that breaks a rule is left out of the state, shown as rejected in the history of the task and written to the local log. The events after it are still read.
+
+| Rule | Applies to |
+|------|-----------|
+| `seq` is 0 and the only recipient is the author | `create` |
+| The author is a participant and the task is not completed | `handover`, `complete` |
+| There is at least one recipient, and no recipient is already a participant | `handover` |
+| When the target is an account, it is the only recipient | `handover` |
+| When the target is a group, the roster in the body is signed by the leader that the group id belongs to, and the recipients are exactly the members in that roster who do not participate yet | `handover` |
+| The first valid hand-over is the assignment. Every other hand-over is a delegation, and it is valid only while fewer than 3 valid delegations came before it | `handover` |
+| There are no recipients | `complete` |
+
+Before the first valid hand-over the creator is the only participant, so the assignment is always written by the creator.
+
+The result is the state shown in the interface:
+
+| Part of the state | Computed from |
+|-------------------|---------------|
+| Title, description, deadline | The `create` event |
+| Participants | The creator and the recipients of every valid hand-over |
+| Chain | One edge from the author of each valid hand-over to its target. A rejected hand-over is drawn too, marked as rejected, because its recipients received the key |
+| Holders | The participants who received the task and did not hand it over. The creator, while the task is not assigned |
+| Delegations used | The number of valid hand-overs, without the assignment |
+| Status | `created`, `assigned` after the first valid hand-over, `completed` after a valid `complete` |
+| Head | The position and the hash of the last verified event |
+
+A client lists a task only when its own account is a participant in the computed state.
+
+## What a client stores
+
+Everything a client stores belongs to one account: the name of every stored entry starts with the id of the account. One more entry lists the accounts registered on the device, with their user names, so that the login screen knows which accounts it holds keys for. Two accounts that use the same phone in turn, or two tabs of the same browser, never share a cursor, a cache or an inbox.
+
+| Data | On the phone | In the browser |
+|------|--------------|----------------|
+| Private keys | The secure storage of the device | The storage of the browser profile |
+| Session token | The secure storage of the device | The storage of the tab, so that each tab can hold a different account |
+| Known accounts | For each user name, the account id seen first and its key bundle, and whether the fingerprint was confirmed | Same |
+| Known groups | For each group, the highest roster version seen | Same |
+| Tasks | The envelopes and the wrapped keys as they came from the server, still encrypted; the head of each task; the synchronization cursor | Same |
+| Inbox | One entry for each task received and each completion: the task id, the position of the event, its kind, who wrote it, when, and a read mark. The title is decrypted when the entry is shown | Same |
+| Local log | The actions of the user and every failed check, as a plain list | Same |
+
+Decrypted task content is kept in memory only. The cache and the log keep their most recent entries and drop the oldest, because the storage of a phone application is limited to a few megabytes.
