@@ -90,7 +90,7 @@ The server is one Node process and one database file.
 | Database module | The only place that runs SQL. It opens the encrypted file with a key derived from a passphrase that is given when the server starts, and stops with a clear error when the passphrase is wrong |
 | Real-time hub | Keeps the open WebSocket of each account and sends a signal when an event is stored for a task that account can read |
 | Audit log | Records every authentication attempt and every request that changes data, with its outcome. The entry is written when the answer is ready, so a client that hangs up before reading the answer is recorded all the same |
-| Protection | A limit on requests per address and per session, security headers, and a list of the origins that the browser client may come from, used for cross-origin requests and for the real-time channel alike |
+| Protection | A limit on requests per address and per account, security headers, and a list of the origins that the browser client may come from, used for cross-origin requests and for the real-time channel alike |
 
 What the server checks about a task is structural: who is asking, whether the signature is valid, whether the event continues the stored chain, and whether the wrapped keys match the recipients that the author signed. [API](API) lists these checks.
 
