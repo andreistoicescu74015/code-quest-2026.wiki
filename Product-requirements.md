@@ -30,7 +30,7 @@ Manager, employee and group leader are things an account does in a given task or
 
 | Term | Meaning |
 |------|---------|
-| Account | A user of the application, with a user name, a display name and a pair of keys |
+| Account | A user of the application, with a user name, a display name and two pairs of keys: one to sign, one to receive the keys of tasks |
 | Group | A named set of accounts with one leader |
 | Task | A title, a description and a deadline, together with everything that happened to it |
 | Hand-over | The act of giving a task to an account or to a group |
@@ -72,7 +72,7 @@ The brief asks for groups and leaves their behaviour open. These are choices of 
 1. Any account can create a group and becomes its leader.
 2. Only the leader adds and removes members.
 3. Every account sees the groups and their members and can hand a task over to any group. The server holds one company.
-4. A task handed over to a group goes to every member the group has at that moment. Each of them becomes a participant. An account that joins the group later does not receive the task, and an account that is removed from the group later keeps the tasks it received: it is a participant of each, holds their keys, and stays in their chains. The chain shows which version of the member list a hand-over used.
+4. A task handed over to a group goes to every member the group has at that moment. Each of them becomes a participant. An account that joins the group later does not receive the task, and an account that is removed from the group later keeps the tasks it received: it is a participant of each, holds their keys, and stays in their chains. The chain shows which version of the member list a hand-over used. An honest client uses the newest version it has verified. Clients accept any version that the leader signed, so a modified client can use an older one ([Security model](Security-model#limits)).
 5. A member has one of two roles, leader or member.
 
 ## What the application does
@@ -94,7 +94,7 @@ The brief asks for groups and leaves their behaviour open. These are choices of 
 | F13 | Every participant is informed of the completion: an entry in the inbox of the application in every case, including for a participant who was offline, and a banner and a system notification while the application is open | C9 |
 | F14 | An account is informed when it receives a task | C9 |
 | F15 | The device keeps a log of what its user did and of every check that failed, and the user can read it in the application | C10 |
-| F16 | The server keeps an audit log of every authentication attempt and every request that changes data. A change to an old entry can be detected | C10 |
+| F16 | The server keeps an audit log of every registration, login, logout and closing, and of every request that creates or changes a task or a group. A change to an old entry can be detected | C10 |
 | F17 | The application shows the fingerprint of an account's keys, refuses an account whose keys do not match its id, and warns when the server shows another account under a user name the device already knows | C5, C11 |
 | F20 | The database of the server is encrypted at rest | A1 |
 | F26 | The key of a task is wrapped with a hybrid of X25519 and ML-KEM-768, so that tasks stored today stay confidential against someone who copies them now and has a quantum computer later | A3 |
