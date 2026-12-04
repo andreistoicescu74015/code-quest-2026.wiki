@@ -103,7 +103,7 @@ A row exists only for a closed account, and no route removes one. Closing leaves
 | target | text or null | The id of the task, group or account concerned |
 | outcome | text | `ok`, or the error code of the refusal |
 | ip | text | The address the request came from |
-| prev_mac, mac | bytes (32) | Each entry carries a keyed hash of its own fields and of the previous entry's `mac`, so a changed or removed entry breaks the chain |
+| prev_mac, mac | bytes (32) | Each entry carries a keyed hash of its own fields and of the previous entry's `mac`, so an entry that was changed, or removed from anywhere but the end, breaks the chain. Entries removed from the end are found by comparing the log with the count and the last hash that an earlier verification printed |
 
 ## Events
 

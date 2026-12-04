@@ -75,7 +75,7 @@ The application is built for the case where things go wrong, the server included
 | The same attacker reads the database | The rows of a task are ciphertext, while the same task is readable on a participant's device | 2 |
 | The same attacker changes one byte of a stored event, or inserts an event in a participant's name | The client marks the task as damaged from that event, because the signature or the chain does not verify | 2 |
 | A modified client delegates a fourth time, or attaches a key for an account that its event does not name | The server refuses keys that do not match the signed recipients, and every honest client marks the fourth delegation as rejected | 3 |
-| The audit log is edited | The verification script names the first broken entry | 6 |
+| The audit log is edited | The verification script names every entry that no longer verifies | 6 |
 | The attacker adds an account to a group | The roster is refused, because only the leader's key produces the id of the group | 7 |
 | The server answers a search for a known user name with another account | The device warns that the name now points to a different account | 8 |
 | The traffic is captured | TLS on the wire, and under it a request body that is ciphertext, as the browser's network panel shows | 8 |
