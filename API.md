@@ -25,8 +25,8 @@ This page specifies the interface between a client and the server: the routes, t
 | `POST /v1/groups` | Create a group from a signed roster | 201 | 401, 409 `group_exists`, 422 `invalid_signature` |
 | `GET /v1/groups` | All groups with their rosters | 200 | 401 |
 | `PUT /v1/groups/{id}/roster` | Replace the roster with its next version | 200 | 401, 403 `not_leader`, 409 `stale_version`, 422 `invalid_signature` |
-| `POST /v1/tasks` | Create a task from its first event | 201 | 401, 409 `task_exists`, 422 `invalid_signature`, 422 `grant_mismatch` |
-| `POST /v1/tasks/{id}/events` | Append an event, with the wrapped keys it brings | 201 | 401, 403 `not_reader`, 404, 409 `stale_head`, 409 `task_full`, 422 `invalid_signature`, 422 `grant_mismatch` |
+| `POST /v1/tasks` | Create a task from its first event | 201 | 401, 403 `not_author`, 409 `task_exists`, 422 `invalid_signature`, 422 `grant_mismatch` |
+| `POST /v1/tasks/{id}/events` | Append an event, with the wrapped keys it brings | 201 | 401, 403 `not_author`, 403 `not_reader`, 404, 409 `stale_head`, 409 `task_full`, 422 `invalid_signature`, 422 `grant_mismatch` |
 | `GET /v1/sync?cursor=` | Everything new for the account since a cursor | 200 | 401 |
 | `GET /v1/ws` | The real-time channel, a WebSocket | 101 | |
 | `GET /health` | Says that the server and its database answer | 200 | 503 |
@@ -110,9 +110,11 @@ POST /v1/tasks/{id}/events
 
 `POST /v1/tasks` takes the envelope with `seq` 0, whose only recipient is the creator. A hand-over lists the accounts that receive the task. A completion lists none.
 
+The answer is `{"changeId": 1057, "hash": "..."}`: the position of the event in the synchronization order, and its hash, which the next event of the task has to name as `prev`.
+
 Before it stores an event the server checks, without reading the body, that:
 
-1. the author is the account of the session and was already given the task (or is creating it),
+1. the author is the account of the session (otherwise 403 `not_author`) and was already given the task (or is creating it),
 2. the signature is valid for the author's key,
 3. `seq` and `prev` continue the stored chain exactly: `seq` is the stored `head_seq` plus one and `prev` is the stored `head_hash`,
 4. the grants match the signed recipients: there is one grant for each recipient that holds none yet, and no grant for any other account,
@@ -137,9 +139,12 @@ GET /v1/sync?cursor=1041
   "tasks": [
     { "taskId": "...", "wrap": "...",
       "events": [ { "changeId": 1049, "seq": 0, "...": "..." }, { "changeId": 1057, "seq": 1, "...": "..." } ] }
-  ]
+  ],
+  "accounts": [ { "id": "...", "username": "ana", "...": "..." } ]
 }
 ```
+
+`accounts` holds the key bundle of every account that the returned events name as author or recipient, so that the client can verify signatures without asking again. The client checks each bundle against its id before it uses it.
 
 For a task the account was already given, the answer holds the events after the cursor. For a task the account was given after the cursor, the answer holds the wrapped key and the whole history of the task from event 0, because the new participant needs it to verify the chain. A cursor of 0 returns everything the account was given. The answer always carries the newest cursor, also when nothing is new.
 
